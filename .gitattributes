@@ -1,0 +1,14 @@
+# 统一换行符：仓库内存 LF，避免 Windows/CI 之间的 CRLF 噪音
+* text=auto eol=lf
+
+# 二进制文件不做换行符转换与 diff
+*.mp4 binary
+*.mov binary
+*.mkv binary
+*.wav binary
+*.mp3 binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ttf binary
+*.otf binary

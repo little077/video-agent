@@ -1,0 +1,53 @@
+# ---- 密钥与本地配置（绝对不能提交）----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.json
+
+# ---- 环境与依赖 ----
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.uv/
+
+# ---- 本项目产物：视频/音频/帧序列，体积大，不入库 ----
+output/
+outputs/
+assets/generated/
+frames/
+tmp/
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.mp3
+*.srt
+*.vtt
+*.ass
+
+# ---- 测试与工具缓存 ----
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# ---- 编辑器 / 操作系统 ----
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# ---- 说明 ----
+# .python-version 与 uv.lock 需要提交，用于复现环境，请勿忽略。
