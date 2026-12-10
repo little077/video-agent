@@ -13,6 +13,9 @@ from .model import create_model
 # 最终交付物的固定结构：只有“统计哪个词”和“几次”两个字段；VideoRequest 是刚加的输入模型
 from .schema import VideoRequest, WordCount
 from .tool import count_word, read_book
+# 本节把 main 从「Agent 调用」切到「工作流状态图」演示：
+# build_demo_graph 返回 compile() 好的可执行图；create_initial_state 把校验过的 VideoRequest 转成 VideoState
+from .workflow import build_demo_graph, create_initial_state
 
 
 SYSTEM_PROMPT = """你是一个通用 Demo，负责处理用户给出的文本类任务。
@@ -57,34 +60,40 @@ def main() -> None:
 
     print(f"已通过校验：source={request.source}，脚本长度={len(request.script)}")
 
-    # 第一步：建 Agent。五个参数就是全部配置：
-    # model=模型，tools=工具清单（模型能看到 name/description/参数），system_prompt=人设与规矩，
-    # middleware=每次调模型前后插一刀的钩子，response_format=最终输出的固定结构
-    agent = create_agent(
-        model=create_model(),
-        tools=[read_book, count_word],
-        system_prompt=SYSTEM_PROMPT,
-        # 传实例列表，不是类：create_agent 会按顺序包在模型调用外面（写多个就是洋葱圈，先写的在外层）
-        middleware=[log_model_call],
-        # 传 Pydantic 类即可，不必手写 JSON Schema：库里会把 WordCount 变成一份 schema
-        # 交给模型。模型名不在内置能力表里（deepseek-v4.1-flash-1017 走兼容网关），
-        # 会自动降级成“把 schema 伪装成一个工具调用”的 ToolStrategy，兼容性最好。
-        # 模型填完之后，Agent 把 JSON 解析成 WordCount 实例，放进 state 的 structured_response。
-        response_format=WordCount,
-    )
+    # 【本节停用：校验以下的 Agent 逻辑整段注释掉】想回到 Agent demo，去掉每行行首的 "# " 即可。
+    # 这一节练的是「工作流状态图」，不再走 create_agent 那条模型循环。
+    # agent = create_agent(
+    #     model=create_model(),
+    #     tools=[read_book, count_word],
+    #     system_prompt=SYSTEM_PROMPT,
+    #     middleware=[log_model_call],
+    #     response_format=WordCount,
+    # )
+    # result = agent.invoke(
+    #     {"messages": [HumanMessage(content="先用 read_book 读取《最后一盏灯》全文，再用 count_word 统计「灯」字出现了几次，次数以工具返回为准。")]}
+    # )
+    # print("消息链：" + " -> ".join(message.type for message in result["messages"]))
+    # counts: WordCount = result["structured_response"]
+    # print(f"「{counts.word}」出现了 {counts.count} 次")
 
-    # 第二步：一句话丢进去。注意入参是 {"messages": [...]}，不是裸字符串。
-    # 小说只是这一次的输入数据，写在任务指令里（不是写进工具/提示词的身份里）；
-    # 明确点名 read_book 读正文、count_word 拿数字，让模型稳定走“先读后统计”这条路
-    result = agent.invoke(
-        {"messages": [HumanMessage(content="先用 read_book 读取《最后一盏灯》全文，再用 count_word 统计「灯」字出现了几次，次数以工具返回为准。")]}
-    )
+    # ——— 本节新逻辑：直接拿工作流的图和初始状态来打印 ———
+    # build_demo_graph() 内部已经 add_node + add_edge + compile()，返回的就是那张可执行图
+    graph = build_demo_graph()
 
-    # 第三步：返回的是整个 state。messages 里存着全部历史（含工具调用记录），
-    # 只把角色链打出来，就能看清“模型喊工具 -> 执行 -> 回传 -> 再喊结构化输出”这一圈
-    print("消息链：" + " -> ".join(message.type for message in result["messages"]))
+    # create_initial_state 要的是一个「已经过 Pydantic 校验」的 VideoRequest；
+    # request 正是上面用固定口播稿构造并通过校验的那个对象，直接传进去换成初始状态
+    init_state = create_initial_state(request)
+    print("初始状态：", init_state)
 
-    # 结构化输出不在 messages 里，而是单独放在 structured_response 这个 key 下。
-    # 它已经是 WordCount 实例，不是 dict：字段名写错会直接 AttributeError，类型也不对会校验失败
-    counts: WordCount = result["structured_response"]
-    print(f"「{counts.word}」出现了 {counts.count} 次")
+    # ——— 真正跑一遍：graph.stream 每经过一个节点就 yield 一次，能看清整条运行流程 ———
+    # 用 stream 而不是 invoke，是因为 invoke 只给你最后一个状态；stream 给的是「每一步谁跑了、改了啥」。
+    # stream 默认是 updates 模式：每个事件形如 {"节点名": {该节点写回状态的增量}}，没改的字段不会出现在里面。
+    print("\n=== 开始运行工作流 ===")
+    print(f"[入口] stage={init_state['stage']}")
+    current_state = init_state
+    for event in graph.stream(init_state):
+        for node_name, update in event.items():
+            # 没写 reducer 的字段按「覆盖」合并：把该节点的增量叠到累计状态上，模拟框架内部的合并
+            current_state = {**current_state, **update}
+            print(f"[节点 {node_name}] 写回 {update} -> 累计 stage={current_state['stage']}")
+    print(f"=== 运行结束：stage={current_state['stage']}，output_path={current_state.get('output_path')} ===")
