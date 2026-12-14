@@ -12,6 +12,15 @@ workspace_root = PROJECT_ROOT / "workspace"
 # 口播稿输入文件：把 main 里写死的脚本挪到文件，换稿只改文件、不动代码
 script_path = workspace_root / "script.md"
 
+# 视频规格文件：设计阶段产出的文字清单
+video_spec_path = workspace_root / "video-spec.md"
+
+# 本次任务的项目目录：放中间产物
+project_path = workspace_root / "project"
+
+# 预览文件：项目目录下 output/preview.txt
+preview_path = project_path / "output" / "preview.txt"
+
 # 工作流状态快照的起点：下一轮从这份 JSON 恢复，就不再从头跑
 start_path = workspace_root / "project-state.json"
 
