@@ -9,6 +9,7 @@ from typing import Literal, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from .schema import VideoRequest
+from .storage import save_project_state, save_script
 
 # 工作流的阶段枚举，推进顺序：RECEIVED -> WAITING_FOR_DESIGN -> DESIGN_READY -> SPEC_READY -> BUILDING -> VALIDATING -> RENDERING -> COMPLETED
 Stage = Literal[
@@ -29,6 +30,8 @@ class VideoState(TypedDict):
 
     thread_id: str                          # 任务身份，给断点续跑和定位工作目录用
     script: str                             # 口播稿正文，分镜/字幕/配音的唯一文字源头
+    script_path: str | None                 # 口播稿落盘路径，保存后才有值
+    project_state_path: str | None          # 状态快照路径，保存后才有值
     design_source: Literal["default", "custom"]  # 设计来源，default 走模板、custom 走自定义
     video_spec_path: str | None             # 视频规格文件路径，SPEC_READY 之后才有值
     project_path: str | None                # 本次任务的工作目录，放中间产物
@@ -48,6 +51,8 @@ def create_initial_state(
     return {
         "thread_id": thread_id,
         "script": request.script,
+        "script_path": None,
+        "project_state_path": None,
         "design_source": request.source,  # schema 里字段叫 source，状态里叫 design_source，名字在这一行对齐
         # 三个路径都还没有产物，一律 None，由对应节点跑完再回填
         "video_spec_path": None,
@@ -62,32 +67,43 @@ def create_initial_state(
 def receive_request(state: VideoState) -> dict[str, object]:
     """假节点：表示工作流已经接收输入。"""
 
+    # 上游已经失败就不要再覆盖 stage，空增量等于什么都不改
+    if state["stage"] == "FAILED":
+        return {}
     return {"stage": "RECEIVED"}
 
 
 def prepare_design(state: VideoState) -> dict[str, object]:
     """假节点：暂时不读取文件，只表示设计已经准备好。"""
 
+    if state["stage"] == "FAILED":
+        return {}
     return {"stage": "DESIGN_READY"}
 
 
 def complete_demo(state: VideoState) -> dict[str, object]:
     """假节点：暂时不生成视频，只演示工作流可以到达完成状态。"""
 
+    if state["stage"] == "FAILED":
+        return {}
     return {"stage": "COMPLETED"}
 
 
 def build_demo_graph():
-    """创建本节的线性状态图。"""
+    """创建本节的线性状态图：口播稿落盘、三个假节点推进阶段、最后存状态快照。"""
 
     builder = StateGraph(VideoState)
     builder.add_node("receive_request", receive_request)
+    builder.add_node("save_script", save_script)
     builder.add_node("prepare_design", prepare_design)
     builder.add_node("complete_demo", complete_demo)
+    builder.add_node("save_project_state", save_project_state)
 
     builder.add_edge(START, "receive_request")
-    builder.add_edge("receive_request", "prepare_design")
+    builder.add_edge("receive_request", "save_script")
+    builder.add_edge("save_script", "prepare_design")
     builder.add_edge("prepare_design", "complete_demo")
-    builder.add_edge("complete_demo", END)
+    builder.add_edge("complete_demo", "save_project_state")
+    builder.add_edge("save_project_state", END)
 
     return builder.compile()

@@ -1,0 +1,73 @@
+import json
+from collections.abc import Mapping
+from pathlib import Path
+
+
+# 项目根目录：本文件在 src/ai_video_agent/ 下，parents[0]=ai_video_agent，parents[1]=src，parents[2]=项目根
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+# 本次任务的工作目录（落盘区）：中间产物、状态快照都往这里放，不散落在项目根
+workspace_root = PROJECT_ROOT / "workspace"
+
+# 口播稿输入文件：把 main 里写死的脚本挪到文件，换稿只改文件、不动代码
+script_path = workspace_root / "script.md"
+
+# 工作流状态快照的起点：下一轮从这份 JSON 恢复，就不再从头跑
+start_path = workspace_root / "project-state.json"
+
+
+def writeIfChange(path: Path, content: str) -> bool:
+    """只有文件内容发生变化时才写入。
+
+    返回 True 表示本次真的写入了文件（文件原本不存在，或内容有变化）；
+    返回 False 表示文件已存在且内容完全一致，本次没有写入。
+    """
+    # 父目录可能还不存在（例如 workspace 第一次落盘），先补建；已存在也不报错
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    # 文件存在且内容一字不差，跳过写入，避免无意义的磁盘写入和时间戳变化
+    if path.exists() and path.read_text(encoding="utf-8") == content:
+        return False
+
+    path.write_text(content, encoding="utf-8")
+    return True
+
+
+def save_script(state: Mapping[str, object]) -> dict[str, object]:
+    """把状态里的最终口播稿保存为 script.md。
+
+    内容没变化时不重复写入，只打印提示；写文件出错时把阶段置为 FAILED 并记录固定错误文案。
+    返回要合并回状态里的增量字段。
+    """
+    try:
+        changed = writeIfChange(script_path, str(state["script"]))
+        if not changed:
+            print(f"[save_script] 口播稿内容没有变化，跳过写入：{script_path}")
+        return {"script_path": str(script_path)}
+    except Exception:
+        # 兜底：任何写入异常都不往上抛，统一转成失败状态
+        return {
+            "stage": "FAILED",
+            "errors": ["保存口播稿失败"],
+        }
+
+
+def save_project_state(state: Mapping[str, object]) -> dict[str, object]:
+    """把当前状态保存为可观测的 project-state.json 快照。
+
+    内容没变化时跳过写入并打印提示；写文件出错时把阶段置为 FAILED 并记录固定错误文案。
+    返回要合并回状态里的增量字段。
+    """
+    try:
+        # ensure_ascii=False 让中文原样写入，indent=2 方便人直接打开看
+        content = json.dumps(state, ensure_ascii=False, indent=2)
+        changed = writeIfChange(start_path, content)
+        if not changed:
+            print(f"[save_project_state] 状态内容没有变化，跳过写入：{start_path}")
+        return {"project_state_path": str(start_path)}
+    except Exception:
+        # 兜底：任何写入异常都不往上抛，统一转成失败状态
+        return {
+            "stage": "FAILED",
+            "errors": ["保存状态快照失败"],
+        }
