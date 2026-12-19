@@ -1,4 +1,8 @@
+import math
+import re
 from pathlib import Path
+
+from pydantic import ValidationError
 
 # StateGraph：状态图的「构建器」。先用 add_node 登记节点、add_edge 连边，最后 compile() 才把这张
 #   声明式的图编译成可执行对象——它管的是「流程形状」（有哪些步、怎么连），不是节点里的业务逻辑。
@@ -7,12 +11,16 @@ from pathlib import Path
 #   它们由框架提供，不用也不能再 add_node。
 from langgraph.graph import END, START, StateGraph
 
+# 规格节点换成 DeepAgent 版本：函数定义在 agents 包，跨包一律绝对导入
+from ai_video_agent.agents.creat_video_spec_deepagent import generate_video_spec
+
 # VideoState / Stage 定义在 domain.state：storage 节点函数也要用它做入参类型，放领域层两边都能引
-from ai_video_agent.domain.schema import VideoRequest
+from ai_video_agent.domain.schema import VideoRequest, VideoSpec, VideoScene
 from ai_video_agent.domain.state import VideoState
 from ai_video_agent.infrastructure.storage import (
     preview_path,
     project_path,
+    render_video_spec,
     save_project_state,
     save_script,
     video_spec_path,
@@ -39,7 +47,8 @@ def create_initial_state(
         "project_path": None,
         "output_path": None,
         "stage": "RECEIVED",  # 初始阶段：一切还没开始
-        "errors": [],         # 起点没有任何错误
+        "errors": [],         # 起点没有任何错误、
+        "scene_count": 0,
     }
 
 
@@ -61,31 +70,102 @@ def prepare_design(state: VideoState) -> dict[str, object]:
     return {"stage": "DESIGN_READY"}
 
 
-def save_demo_video_spec(state: VideoState) -> dict[str, object]:
-    """假节点：生成一个教学版的视频规格，不调用模型，也不代表正式规范。
 
-    这一步把口播稿和设计来源拼成一份固定模板的规格文件（video-spec.md），
-    成功后回填 video_spec_path 并把阶段推进到 SPEC_READY。
-    真实项目里这里会调用模型把口播稿拆成分镜/字幕/画面清单。
+
+
+
+def save_video_spec(state: VideoState) -> dict[str, object]:
+    """按 state 里的口播稿和 scene_count 构造 VideoSpec，校验后输出 video-spec.md。
+
+    scene_count > 0 时按该幕数把口播稿拆成对应幕数；为 0 时整篇作为 1 幕。
+    每幕字段只从 state 取（script / design_source / scene_count），不写死具体动效；
+    构造 VideoSpec 时由 Pydantic 校验全部约束，最后按「第一幕、第二幕……」顺序写 MD，
+    成功回填 video_spec_path、scene_count 并把阶段推进到 SPEC_READY。
     """
 
     # 上游任一节点已经失败，就什么都不做，保持 FAILED 不变
     if state["stage"] == "FAILED":
         return {}
     try:
-        # 教学版规格：固定模板，不调模型；内容只由设计来源和口播稿决定
-        spec = (
-            "# 视频规格（教学 Demo）\n\n"
-            "> 占位文件：不调用模型，不代表正式规范。\n\n"
-            f"- 设计来源：{state['design_source']}\n"
-            f"- 口播稿：{state['script']}\n"
-        )
+        script = str(state["script"]).strip()
+        # 幕数来自 state：>0 表示上游指定目标幕数；0 表示未指定，整篇口播稿作为 1 幕
+        target_scene_count = int(state.get("scene_count") or 0) or 1
+
+        # 1. 按目标幕数把口播稿切成连续片段：
+        #    句数足够时按完整句子均匀分组，句数不够时再按字数均分，不按句数决定幕数
+        sentences = [
+            part.strip()
+            for part in re.findall(r"[^。！？!?；;…\n]+[。！？!?；;…]*", script)
+            if part.strip()
+        ] or [script]
+        narrations: list[str] = []
+        if len(sentences) >= target_scene_count:
+            index = 0
+            for i in range(target_scene_count):
+                size = len(sentences) // target_scene_count + (
+                    1 if i < len(sentences) % target_scene_count else 0
+                )
+                narrations.append("".join(sentences[index : index + size]))
+                index += size
+        else:
+            start = 0
+            base, extra = divmod(len(script), target_scene_count)
+            for i in range(target_scene_count):
+                end = start + base + (1 if i < extra else 0)
+                if script[start:end].strip():
+                    narrations.append(script[start:end].strip())
+                start = end
+
+        # 2. 逐幕构造 VideoScene：只使用 state 里的 script、scene_count、design_source
+        design_source = str(state["design_source"])
+        scenes = []
+        for index, narration in enumerate(narrations, start=1):
+            elements: list[str] = []
+            for clause in re.split(r"[，,、。！？!?；;：:…]+", narration):
+                if clause.strip() and clause.strip() not in elements:
+                    elements.append(clause.strip())
+                if len(elements) == 4:
+                    break
+            spoken_chars = len(re.sub(r"\s+", "", narration))
+            scenes.append(
+                VideoScene(
+                    scene_id=f"scene-{index:02d}",
+                    narration=narration,
+                    visual_intent=f"以画面呈现口播内容：{narration}",
+                    text_elements=elements or [narration],
+                    # state 里目前只有设计来源标识，没有具体动效字段，这里不再写死动画名
+                    animation=f"按 {design_source} 设计来源对应的动效方案执行",
+                    duration_second=max(2, min(20, math.ceil(spoken_chars / 4))),
+                )
+            )
+
+        # 3. 组装 VideoSpec：这一步会走完全部 Pydantic 校验（scene_id 连续性、时长范围等）
+        title = re.sub(r"[。！？!?；;…\s]+", "", script)[:30] or "未命名视频"
+        spec = VideoSpec(title=title, scenes=scenes)
+
+        # 4. 按编号顺序（第一幕、第二幕……）渲染 Markdown（模板在 storage 里与 DeepAgent 版共用）
+        content = render_video_spec(spec, design_source)
+
         # writeIfChange 只在内容变化时才写盘，避免每次重跑都改文件时间戳
-        changed = writeIfChange(video_spec_path, spec)
+        changed = writeIfChange(video_spec_path, content)
         if not changed:
-            print(f"[save_demo_video_spec] 视频规格内容没有变化，跳过写入：{video_spec_path}")
-        # 返回增量：告诉后续节点规格文件在哪，并把阶段标成 SPEC_READY
-        return {"video_spec_path": str(video_spec_path), "stage": "SPEC_READY"}
+            print(f"[save_video_spec] 视频规格内容没有变化，跳过写入：{video_spec_path}")
+        # 返回增量：回填规格路径和实际幕数，阶段推进到 SPEC_READY
+        return {
+            "video_spec_path": str(video_spec_path),
+            "scene_count": len(spec.scenes),
+            "stage": "SPEC_READY",
+        }
+    except ValidationError as exc:
+        # 构造 VideoSpec 违反 schema 约束时，把具体字段原因汇总进 errors
+        details = [
+            f"{'.'.join(str(part) for part in err['loc'])}：{err['msg']}"
+            for err in exc.errors()
+        ]
+        return {
+            "stage": "FAILED",
+            "errors": [f"视频规格校验失败：{'；'.join(details)}"],
+        }
     except Exception:
         # 写文件失败不往上抛异常，转成 FAILED 状态交给后面的节点处理
         return {
@@ -188,7 +268,7 @@ def build_demo_graph():
     builder.add_node("receive_request", receive_request)              # 假节点：标记 RECEIVED
     builder.add_node("save_script", save_script)                       # 真节点：写 script.md
     builder.add_node("prepare_design", prepare_design)                 # 假节点：标记 DESIGN_READY
-    builder.add_node("save_demo_video_spec", save_demo_video_spec)     # 假节点：写 video-spec.md
+    builder.add_node("generate_video_spec", generate_video_spec)           # 真节点：DeepAgent 生成并写 video-spec.md
     builder.add_node("build_demo_project", build_demo_project)         # 假节点：搭工程 + 写 preview.txt
     builder.add_node("validate_demo_outputs", validate_demo_outputs)   # 校验：规格和工程目录是否齐全
     builder.add_node("render_demo", render_demo)                       # 假节点：模拟出片
@@ -199,8 +279,8 @@ def build_demo_graph():
     builder.add_edge(START, "receive_request")
     builder.add_edge("receive_request", "save_script")
     builder.add_edge("save_script", "prepare_design")
-    builder.add_edge("prepare_design", "save_demo_video_spec")
-    builder.add_edge("save_demo_video_spec", "build_demo_project")
+    builder.add_edge("prepare_design", "generate_video_spec")
+    builder.add_edge("generate_video_spec", "build_demo_project")
     # 校验放在搭工程之后、渲染之前：此时规格和工程目录刚产出，渲染还没开始
     builder.add_edge("build_demo_project", "validate_demo_outputs")
 

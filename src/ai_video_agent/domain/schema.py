@@ -2,9 +2,9 @@
 # Field：给字段补元信息，这里只用到一个参数 description —— 它会进 JSON Schema 交给模型，
 # 模型就是靠这句话判断该往这个字段里填什么
 # field_validator：Pydantic v2 的字段校验器装饰器，用它把一个方法注册成"某个字段每次赋值都要过一遍的检查"
-from typing import Literal
+from typing import List, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class WordCount(BaseModel):
@@ -65,3 +65,43 @@ class VideoRequest(BaseModel):
         if not stripped:
             raise ValueError("文本内容不能为空")
         return stripped
+
+class VideoScene(BaseModel):
+    """视频场景描述"""
+    # pattern：正则校验，必须是小写 scene- 开头后接数字编号（如 scene-01）；会写进 schema 的 pattern
+    scene_id: str = Field(pattern=r"^scene-\d+$", description="场景编号，必须是小写 scene- 开头后接数字，例如 scene-01")
+    narration: str = Field(min_length=1, description="这一幕所对应的原始口播稿内容不要增加新事实")
+    visual_intent: str = Field(min_length=1, description="这一幕希望画面表达的核心意思")
+    text_elements: list[str] = Field(min_length=1, max_length=4,description="这一幕的口播稿内容，不增加新事实")
+    animation: str = Field(min_length=1, description="这一幕希望画面表达的核心动画")
+    duration_second: int = Field(ge=2,le=20, description="这一幕的预计时长，单位秒")
+
+
+class VideoSpec(BaseModel):
+    title:str = Field(min_length=1,max_length=30, description="视频标题")
+    aspect_ratio: Literal["9:16"] = "9:16"
+    fps:Literal["30"] = "30"
+    scenes: List[VideoScene]=Field(min_length=1, max_length=6)
+
+    # ===== @model_validator(mode="after")：模型级校验器 =====
+    # 和字段级的 @field_validator 不同：field_validator 一次只能看到「一个字段的值」，
+    # 管不了「第 2 个场景必须叫 scene-02」这种跨场景规则；
+    # model_validator 能拿到整份模型（这里是 self.scenes 整张列表），专门校验字段之间的关系。
+    #
+    # mode="after"：等所有字段各自校验都通过、模型实例构造好之后才执行，所以可以直接用 self.scenes；
+    # 方法必须返回 self（不返回的话结果会变成 None）。校验不通过 raise ValueError，
+    # Pydantic 会把它包成 ValidationError 抛给调用方。
+    @model_validator(mode="after")
+    def check_scene_ids(self) -> "VideoSpec":
+        """场景编号必须从 scene-01 开始，按顺序连续递增：scene-01、scene-02、……。"""
+        for index, scene in enumerate(self.scenes, start=1):
+            # 模式串里的 :02d 表示补零到两位：1 -> 01、2 -> 02
+            expected = f"scene-{index:02d}"
+            if scene.scene_id != expected:
+                raise ValueError(
+                    f"第 {index} 个场景的 scene_id 必须是 {expected}，实际为 {scene.scene_id}"
+                )
+        return self
+    @property
+    def estimated_duration_second(self) ->int:
+        return sum(scene.duration_second for scene in self.scenes)

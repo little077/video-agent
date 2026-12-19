@@ -28,3 +28,4 @@ class VideoState(TypedDict):
     output_path: str | None                 # 最终成片路径，只有 COMPLETED 非空
     stage: Stage                            # 当前阶段，节点靠它路由：入口断言、出口推进
     errors: list[str]                       # 失败原因累加收集箱，空表示目前没出错
+    scene_count: int                        # 视频场景数，

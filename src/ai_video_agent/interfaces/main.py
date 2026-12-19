@@ -37,7 +37,14 @@ def main() -> None:
     # 以后接真实来源（命令行参数、接口请求体）时，只要替换这个 dict 即可。
     # 想验证失败分支：把 script 改成全是空格 / 超过 20000 字，或把 source 改成 default、custom 以外的值
     user_input = {
-        "script": "一只小猫在月光下追着萤火虫跑。",
+        "script": """复联5之后，杜姆把残破的宇宙拼成了斗界。
+他穿白袍坐上王座，自称神君，麾下是一支雷神军团。
+但不是所有人都会被改写：史蒂夫、金刚狼，还有从太空舱里醒来的另一个托尼。
+战死的雷神从英灵殿归来，带着简、海姆达尔和奥丁，只打最后一战。
+真正击败杜姆的不是拳头：洛基夺回世界树之心，富兰克林改写规则，旺达收走神格。
+斗界碎成一条时间线，变种人一直存在，只有少数人记得旧世界。
+杜姆变回普通人维克多，不记得自己当过神，只记得女儿的笑。
+片尾，教室里的铅笔浮起来，哨兵的眼睛亮了。""",
         "source": "default",
     }
 
@@ -58,7 +65,9 @@ def main() -> None:
         #    程序退出时本就不打印回溯，所以这里它更偏习惯性写法，几乎看不出差别。
         raise SystemExit(1) from None
 
-    print(f"已通过校验：source={request.source}，脚本长度={len(request.script)}")
+    print("输入校验通过")
+    print(f"  口播稿字符数：{len(request.script)}")
+    print(f"  设计来源：{request.source}")
 
     # 【本节停用：校验以下的 Agent 逻辑整段注释掉】想回到 Agent demo，去掉每行行首的 "# " 即可。
     # 这一节练的是「工作流状态图」，不再走 create_agent 那条模型循环。
@@ -83,7 +92,13 @@ def main() -> None:
     # create_initial_state 要的是一个「已经过 Pydantic 校验」的 VideoRequest；
     # request 正是上面用固定口播稿构造并通过校验的那个对象，直接传进去换成初始状态
     init_state = create_initial_state(request)
-    print("初始状态：", init_state)
+
+    # ——— 打印初始化状态：关键字段逐行展开，方便和最终状态对比 ———
+    print("\n=== 初始化状态 ===")
+    print(f"  线程 ID：{init_state['thread_id']}")
+    print(f"  stage：{init_state['stage']}")
+    print(f"  口播稿字符数：{len(init_state['script'])}")
+    print(f"  设计来源：{init_state['design_source']}")
 
     # ——— 真正跑一遍：graph.stream 每经过一个节点就 yield 一次，能看清整条运行流程 ———
     # 用 stream 而不是 invoke，是因为 invoke 只给你最后一个状态；stream 给的是「每一步谁跑了、改了啥」。
@@ -93,7 +108,26 @@ def main() -> None:
     current_state = init_state
     for event in graph.stream(init_state):
         for node_name, update in event.items():
+            # 上游 FAILED 时有些节点直接 return {}（空增量），updates 模式下 update 会是 None，
+            # 不能直接 ** 合并，先跳过并提示，避免把打印循环弄崩
+            if not update:
+                print(f"[节点 {node_name}] 没有写回任何增量（被跳过）")
+                continue
             # 没写 reducer 的字段按「覆盖」合并：把该节点的增量叠到累计状态上，模拟框架内部的合并
             current_state = {**current_state, **update}
             print(f"[节点 {node_name}] 写回 {update} -> 累计 stage={current_state['stage']}")
-    print(f"=== 运行结束：stage={current_state['stage']}，output_path={current_state.get('output_path')} ===")
+    # ——— 最终状态：把流程跑完后的状态和各类落盘路径汇总打印 ———
+    # 路径类字段为 None 表示对应阶段还没产出（教学版 render_demo 不真正出片，output_path 保持 None）
+    print("\n=== 最终状态 ===")
+    print(f"  stage：{current_state['stage']}")
+    print(f"  线程 ID：{current_state['thread_id']}")
+    print(f"  口播稿字符数：{len(str(current_state['script']))}")
+    print(f"  设计来源：{current_state['design_source']}")
+    print(f"  场景数量：{current_state.get('scene_count')}")
+    print(f"  脚本路径：{current_state.get('script_path')}")
+    print(f"  状态路径：{current_state.get('project_state_path')}")
+    print(f"  视频规格路径：{current_state.get('video_spec_path')}")
+    print(f"  工程路径：{current_state.get('project_path')}")
+    print(f"  输出路径：{current_state.get('output_path')}")
+    if current_state.get("errors"):
+        print(f"  错误：{current_state['errors']}")

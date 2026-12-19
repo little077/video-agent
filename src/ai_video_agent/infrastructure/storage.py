@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+from ai_video_agent.domain.schema import VideoSpec
 from ai_video_agent.domain.state import VideoState
 
 
@@ -41,6 +42,49 @@ def writeIfChange(path: Path, content: str) -> bool:
 
     path.write_text(content, encoding="utf-8")
     return True
+
+
+def render_video_spec(spec: VideoSpec, design_source: str) -> str:
+    """把 VideoSpec 渲染成 video-spec.md 的 Markdown 文本。
+
+    规则版 save_video_spec 和 DeepAgent 版 generate_video_spec 共用它，
+    保证两种生成方式落盘出来的规格文件格式一致。
+    """
+    # 按编号顺序（第一幕、第二幕……）渲染 Markdown
+    numerals = "一二三四五六七八九十"
+    lines = [
+        f"# 视频规格：{spec.title}",
+        "",
+        "## 基本信息",
+        "",
+        "| 字段 | 值 |",
+        "| --- | --- |",
+        f"| 标题 | {spec.title} |",
+        f"| 画面比例 | {spec.aspect_ratio} |",
+        f"| 帧率 | {spec.fps} fps |",
+        f"| 场景数量 | {len(spec.scenes)} |",
+        f"| 预计总时长 | {spec.estimated_duration_second} 秒 |",
+        f"| 设计来源 | {design_source} |",
+        "",
+        "## 分幕清单",
+        "",
+    ]
+    for index, scene in enumerate(spec.scenes, start=1):
+        scene_label = f"第{numerals[index - 1]}幕"
+        lines.extend(
+            [
+                f"### {scene_label}（{scene.scene_id}）｜ {scene.duration_second} 秒",
+                "",
+                f"- **口播稿**：{scene.narration}",
+                f"- **画面意图**：{scene.visual_intent}",
+                "- **屏幕文字**：",
+                *[f"  - {element}" for element in scene.text_elements],
+                f"- **动画**：{scene.animation}",
+                f"- **时长**：{scene.duration_second} 秒",
+                "",
+            ]
+        )
+    return "\n".join(lines).rstrip() + "\n"
 
 
 def save_script(state: VideoState) -> dict[str, object]:
