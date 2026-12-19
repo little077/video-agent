@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "historyId": "f4b24eaf-1296-49ff-ad5f-a23b38fcef46",
+  "currentRevision": "2204ae90-0491-4007-b727-b8536141b844",
+  "pendingChanges": false,
+  "files": {
+    "AGENTS.md": {
+      "hash": "1a68041fc901ff835682a2a8d6f63c96dbb0b9eef8fb0971e97a79eaf69303d3",
+      "content": "/Users/yingside/.cache/hyperframes/history/f4b24eaf-1296-49ff-ad5f-a23b38fcef46/blobs/1a/1a68041fc901ff835682a2a8d6f63c96dbb0b9eef8fb0971e97a79eaf69303d3"
+    },
+    "CLAUDE.md": {
+      "hash": "1a68041fc901ff835682a2a8d6f63c96dbb0b9eef8fb0971e97a79eaf69303d3",
+      "content": "/Users/yingside/.cache/hyperframes/history/f4b24eaf-1296-49ff-ad5f-a23b38fcef46/blobs/1a/1a68041fc901ff835682a2a8d6f63c96dbb0b9eef8fb0971e97a79eaf69303d3"
+    },
+    "data/scene.json": {
+      "hash": "b3d76db7bff9fd18541f628acd4ccd8c416a70c78b91e9359e431bdcb856d915",
+      "content": "/Users/yingside/.cache/hyperframes/history/f4b24eaf-1296-49ff-ad5f-a23b38fcef46/blobs/b3/b3d76db7bff9fd18541f628acd4ccd8c416a70c78b91e9359e431bdcb856d915"
+    },
+    "examples/alternate-video-spec.md": {
+      "hash": "1c2c3a7627d211bd91154fb82c1be92e5de173783c55d1ca0b68896cf5a12340",
+      "content": "/Users/yingside/.cache/hyperframes/history/f4b24eaf-1296-49ff-ad5f-a23b38fcef46/blobs/1c/1c2c3a7627d211bd91154fb82c1be92e5de173783c55d1ca0b68896cf5a12340"
+    },
+    "hyperframes.json": {
+      "hash": "35a6d4ea79ebe911f0d81705f7aace5d8ff0316b745b0311d56af50c9c237cb7",
+      "content": "/Users/yingside/.cache/hyperframes/history/f4b24eaf-1296-49ff-ad5f-a23b38fcef46/blobs/35/35a6d4ea79ebe911f0d81705f7aace5d8ff0316b745b0311d56af50c9c237cb7"
+    },
+    "index.html": {
+      "hash": "6846307442ce624cdfd5681befc4f162c7b493579fad2c2495815b17bc1c6dbe",
+      "content": "/Users/yingside/.cache/hyperframes/history/f4b24eaf-1296-49ff-ad5f-a23b38fcef46/blobs/68/6846307442ce624cdfd5681befc4f162c7b493579fad2c2495815b17bc1c6dbe"
+    },
+    "index.motion.json": {
+      "hash": "3f5cfcaccc40747a6939a7cfccdca628bfe47f06db7257176c5da201cf6692d3",
+      "content": "/Users/yingside/.cache/hyperframes/history/f4b24eaf-1296-49ff-ad5f-a23b38fcef46/blobs/3f/3f5cfcaccc40747a6939a7cfccdca628bfe47f06db7257176c5da201cf6692d3"
+    },
+    "meta.json": {
+      "hash": "ade5cdc330ef6a1c889dc8cdd303ecbe4589dec2cd2a3a64fa1389c003850517",
+      "content": "/Users/yingside/.cache/hyperframes/history/f4b24eaf-1296-49ff-ad5f-a23b38fcef46/blobs/ad/ade5cdc330ef6a1c889dc8cdd303ecbe4589dec2cd2a3a64fa1389c003850517"
+    },
+    "package.json": {
+      "hash": "241dfc1b116aa7dbfd7ef5d65c8f0daa6bb3cd8d77d6cece494eb69c92d1523e",
+      "content": "/Users/yingside/.cache/hyperframes/history/f4b24eaf-1296-49ff-ad5f-a23b38fcef46/blobs/24/241dfc1b116aa7dbfd7ef5d65c8f0daa6bb3cd8d77d6cece494eb69c92d1523e"
+    },
+    "scripts/build_scene_data.py": {
+      "hash": "5bd39f9a1e336f9fd8d6c142644533701ef73b369c53c2b4abd1ab4253edf4b3",
+      "content": "/Users/yingside/.cache/hyperframes/history/f4b24eaf-1296-49ff-ad5f-a23b38fcef46/blobs/5b/5bd39f9a1e336f9fd8d6c142644533701ef73b369c53c2b4abd1ab4253edf4b3"
+    },
+    "data/scene-demo.json": {
+      "hash": "c9ce7c1544c7628d328a679117714bd111a59f318d309c166306259201d9d484",
+      "content": "/Users/yingside/.cache/hyperframes/history/f4b24eaf-1296-49ff-ad5f-a23b38fcef46/blobs/c9/c9ce7c1544c7628d328a679117714bd111a59f318d309c166306259201d9d484"
+    }
+  },
+  "revisions": {
+    "2204ae90-0491-4007-b727-b8536141b844": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1794195580623,
+      "endedAt": 1794195580624,
+      "files": {
+        "data/scene-demo.json": {
+          "before": null,
+          "after": "/Users/yingside/.cache/hyperframes/history/f4b24eaf-1296-49ff-ad5f-a23b38fcef46/blobs/c9/c9ce7c1544c7628d328a679117714bd111a59f318d309c166306259201d9d484"
+        }
+      }
+    }
+  },
+  "checks": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "snapshots": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "renders": {
+    "latest": {
+      "id": "024807bb-326a-4888-a934-327ee64785c2",
+      "completedAt": 1794195586512,
+      "output": "/Users/yingside/Desktop/ai-video-agent/workspace/hyperframes-template2/output/preview-demo.mp4",
+      "status": "completed",
+      "revision": "2204ae90-0491-4007-b727-b8536141b844"
+    },
+    "retainedRevisions": [
+      "2204ae90-0491-4007-b727-b8536141b844"
+    ]
+  },
+  "pendingArtifactCleanup": []
+}

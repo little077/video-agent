@@ -1,0 +1,276 @@
+<template>
+  <style>
+    #root {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #07111f;
+      font-family: system-ui, sans-serif;
+      color: #f5f7fa;
+    }
+
+    #root .frame {
+      box-sizing: border-box;
+      width: 100%;
+      height: 100%;
+      padding: 160px 80px 120px 80px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    #root .eyebrow {
+      font-size: 38px;
+      letter-spacing: 4px;
+      color: #65e6c4;
+    }
+
+    #root .title {
+      margin: 26px 0 0 0;
+      font-size: 66px;
+      line-height: 1.25;
+      font-weight: 700;
+      color: #f5f7fa;
+    }
+
+    #root .stage {
+      position: relative;
+      width: 920px;
+      height: 560px;
+      margin-top: 34px;
+      overflow: hidden;
+      border-radius: 24px;
+      background: #07111f;
+    }
+
+    #root .piece {
+      position: absolute;
+      top: 60px;
+      width: 175px;
+      height: 360px;
+      box-sizing: border-box;
+      background: #12243b;
+      border: 3px solid #65e6c4;
+      border-radius: 12px;
+    }
+
+    #root .piece.p1 {
+      left: 110px;
+    }
+
+    #root .piece.p2 {
+      left: 285px;
+    }
+
+    #root .piece.p3 {
+      left: 460px;
+    }
+
+    #root .piece.p4 {
+      left: 635px;
+    }
+
+    #root .line {
+      position: absolute;
+      left: 0;
+      top: 236px;
+      width: 920px;
+      height: 10px;
+      border-radius: 5px;
+      background: #65e6c4;
+    }
+
+    #root .tick {
+      position: absolute;
+      top: 218px;
+      width: 8px;
+      height: 46px;
+      border-radius: 4px;
+      background: #ffcc66;
+    }
+
+    #root .tick.t1 {
+      left: 124px;
+    }
+
+    #root .tick.t2 {
+      left: 296px;
+    }
+
+    #root .tick.t3 {
+      left: 456px;
+    }
+
+    #root .tick.t4 {
+      left: 616px;
+    }
+
+    #root .tick.t5 {
+      left: 788px;
+    }
+
+    #root .throne-cluster {
+      position: absolute;
+      left: 360px;
+      top: 130px;
+      width: 200px;
+      height: 240px;
+    }
+
+    #root .throne-back {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 200px;
+      height: 200px;
+      box-sizing: border-box;
+      border-radius: 22px;
+      background: #12243b;
+      border: 3px solid #ffcc66;
+    }
+
+    #root .robe {
+      position: absolute;
+      left: 45px;
+      top: 62px;
+      width: 110px;
+      height: 178px;
+      border-radius: 55px 55px 14px 14px;
+      background: #f5f7fa;
+    }
+
+    #root .keys {
+      margin-top: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    #root .key {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 36px;
+      color: #f5f7fa;
+    }
+
+    #root .dot {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #65e6c4;
+    }
+
+    #root .key.warm .dot {
+      background: #ffcc66;
+    }
+
+    #root .key.muted {
+      color: #9fb1c7;
+    }
+
+    #root .narration {
+      margin-top: auto;
+      box-sizing: border-box;
+      width: 920px;
+      padding: 28px 30px;
+      border-radius: 28px;
+      background: #12243b;
+      font-size: 38px;
+      line-height: 1.55;
+      color: #9fb1c7;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene-05" data-width="1080" data-height="1920" data-duration="10">
+    <div class="frame">
+      <div class="eyebrow">05 / 06</div>
+      <h1 class="title">斗界碎成一条时间线</h1>
+
+      <div class="stage">
+        <div class="piece p1"></div>
+        <div class="piece p2"></div>
+        <div class="piece p3"></div>
+        <div class="piece p4"></div>
+        <div class="line"></div>
+        <div class="tick t1"></div>
+        <div class="tick t2"></div>
+        <div class="tick t3"></div>
+        <div class="tick t4"></div>
+        <div class="tick t5"></div>
+        <div class="throne-cluster">
+          <div class="throne-back"></div>
+          <div class="robe"></div>
+        </div>
+      </div>
+
+      <div class="keys">
+        <div class="key"><span class="dot"></span><span>变种人一直存在，只有少数人记得旧世界</span></div>
+        <div class="key warm"><span class="dot"></span><span>杜姆变回普通人维克多</span></div>
+        <div class="key muted"><span class="dot"></span><span>不记得自己当过神，只记得女儿的笑</span></div>
+      </div>
+
+      <p class="narration">斗界碎成一条时间线，变种人一直存在，只有少数人记得旧世界。杜姆变回普通人维克多，不记得自己当过神，只记得女儿的笑。</p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var q = function (selector) {
+        return document.querySelectorAll(selector);
+      };
+
+      var tl = gsap.timeline({ paused: true });
+
+      tl.fromTo(q(".eyebrow"), { opacity: 0, y: -24 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 0.1);
+      tl.fromTo(q(".title"), { opacity: 0, y: 44 }, { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" }, 0.3);
+
+      tl.fromTo(q(".piece"), { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.8, ease: "power2.out" }, 0.8);
+      tl.fromTo(
+        q(".throne-cluster"),
+        { opacity: 0, y: 40 },
+        { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" },
+        1.1
+      );
+
+      var shifts = [
+        { el: ".p1", x: -190 },
+        { el: ".p2", x: -70 },
+        { el: ".p3", x: 70 },
+        { el: ".p4", x: 190 }
+      ];
+      shifts.forEach(function (item, index) {
+        tl.fromTo(q(item.el), { x: 0 }, { x: item.x, duration: 2.2, ease: "power2.inOut" }, 1.8 + index * 0.06);
+      });
+
+      tl.fromTo(q(".line"), { opacity: 0, scaleX: 0.15 }, { opacity: 1, scaleX: 1, duration: 2.4, ease: "power2.out" }, 2.6);
+
+      var tickIds = [".t1", ".t2", ".t3", ".t4", ".t5"];
+      tickIds.forEach(function (id, index) {
+        tl.fromTo(q(id), { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 2.9 + index * 0.22);
+      });
+
+      tl.fromTo(
+        q(".throne-cluster"),
+        { opacity: 1, scale: 1 },
+        { opacity: 0.06, scale: 0.9, duration: 2.2, ease: "power1.inOut", immediateRender: false },
+        3.3
+      );
+
+      tl.fromTo(
+        q(".key"),
+        { opacity: 0, x: -36 },
+        { opacity: 1, x: 0, duration: 0.6, ease: "power2.out", stagger: 0.26 },
+        5.6
+      );
+
+      tl.fromTo(q(".narration"), { opacity: 0, y: 34 }, { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" }, 6.6);
+      tl.fromTo(q(".stage"), { scale: 1 }, { scale: 1.05, duration: 2.4, ease: "none" }, 7.6);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["scene-05"] = tl;
+    })();
+  </script>
+</template>

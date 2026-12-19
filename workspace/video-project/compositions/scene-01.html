@@ -1,0 +1,260 @@
+<template>
+  <style>
+    #root {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #07111f;
+      font-family: system-ui, sans-serif;
+      color: #f5f7fa;
+    }
+
+    #root .frame {
+      box-sizing: border-box;
+      width: 100%;
+      height: 100%;
+      padding: 160px 80px 120px 80px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    #root .eyebrow {
+      font-size: 38px;
+      letter-spacing: 4px;
+      color: #65e6c4;
+    }
+
+    #root .kicker {
+      margin-top: 18px;
+      font-size: 42px;
+      color: #ffcc66;
+    }
+
+    #root .title {
+      margin: 22px 0 0 0;
+      font-size: 72px;
+      line-height: 1.25;
+      font-weight: 700;
+      color: #f5f7fa;
+    }
+
+    #root .stage {
+      position: relative;
+      width: 920px;
+      height: 600px;
+      margin-top: 28px;
+    }
+
+    #root .glow {
+      position: absolute;
+      left: 190px;
+      top: 30px;
+      width: 540px;
+      height: 540px;
+      border-radius: 50%;
+      background: #12243b;
+    }
+
+    #root .territory {
+      position: absolute;
+      left: 120px;
+      top: 390px;
+      width: 680px;
+      height: 150px;
+      border-radius: 50%;
+      background: #12243b;
+      border: 3px solid #65e6c4;
+    }
+
+    #root .frag {
+      position: absolute;
+      left: 428px;
+      top: 268px;
+      width: 64px;
+      height: 64px;
+      border-radius: 14px;
+      background: #9fb1c7;
+    }
+
+    #root .throne {
+      position: absolute;
+      left: 340px;
+      top: 130px;
+      width: 240px;
+      height: 330px;
+    }
+
+    #root .throne-back {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 240px;
+      height: 250px;
+      border-radius: 26px;
+      background: #12243b;
+      border: 3px solid #ffcc66;
+    }
+
+    #root .robe {
+      position: absolute;
+      left: 52px;
+      top: 96px;
+      width: 136px;
+      height: 234px;
+      border-radius: 68px 68px 18px 18px;
+      background: #f5f7fa;
+    }
+
+    #root .head {
+      position: absolute;
+      left: 88px;
+      top: 62px;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: #f5f7fa;
+    }
+
+    #root .crown {
+      position: absolute;
+      left: 84px;
+      top: 34px;
+      width: 72px;
+      height: 22px;
+      border-radius: 8px;
+      background: #ffcc66;
+    }
+
+    #root .keys {
+      margin-top: 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    #root .key {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 38px;
+      color: #f5f7fa;
+    }
+
+    #root .dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #65e6c4;
+    }
+
+    #root .narration {
+      margin-top: auto;
+      box-sizing: border-box;
+      width: 920px;
+      padding: 30px 32px;
+      border-radius: 28px;
+      background: #12243b;
+      font-size: 40px;
+      line-height: 1.6;
+      color: #9fb1c7;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene-01" data-width="1080" data-height="1920" data-duration="9">
+    <div class="frame">
+      <div class="eyebrow">01 / 06</div>
+      <div class="kicker">复联5之后</div>
+      <h1 class="title">杜姆把残破的宇宙拼成斗界</h1>
+
+      <div class="stage">
+        <div class="glow"></div>
+        <div class="territory"></div>
+        <div class="frag f1"></div>
+        <div class="frag f2"></div>
+        <div class="frag f3"></div>
+        <div class="frag f4"></div>
+        <div class="frag f5"></div>
+        <div class="frag f6"></div>
+        <div class="throne">
+          <div class="throne-back"></div>
+          <div class="robe"></div>
+          <div class="head"></div>
+          <div class="crown"></div>
+        </div>
+      </div>
+
+      <div class="keys">
+        <div class="key"><span class="dot"></span><span>白袍 · 王座 · 自称神君</span></div>
+        <div class="key"><span class="dot"></span><span>麾下是一支雷神军团</span></div>
+      </div>
+
+      <p class="narration">复联5之后，杜姆把残破的宇宙拼成了斗界。他穿白袍坐上王座，自称神君，麾下是一支雷神军团。</p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var q = function (selector) {
+        return document.querySelectorAll(selector);
+      };
+
+      var tl = gsap.timeline({ paused: true });
+
+      tl.fromTo(q(".eyebrow"), { opacity: 0, y: -24 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 0.1);
+      tl.fromTo(q(".kicker"), { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 0.3);
+      tl.fromTo(q(".title"), { opacity: 0, y: 44 }, { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" }, 0.5);
+
+      var fragFrom = [
+        { x: -360, y: -230, rotate: -40 },
+        { x: 330, y: -260, rotate: 34 },
+        { x: -320, y: 250, rotate: 28 },
+        { x: 370, y: 210, rotate: -32 },
+        { x: 40, y: -300, rotate: 52 },
+        { x: -70, y: 320, rotate: -46 }
+      ];
+
+      var frags = q(".frag");
+      frags.forEach(function (el, index) {
+        var from = fragFrom[index];
+        tl.fromTo(
+          el,
+          { x: from.x, y: from.y, rotate: from.rotate, scale: 1.35, opacity: 0.2 },
+          { x: 0, y: 0, rotate: 0, scale: 0.72, opacity: 1, duration: 1.8, ease: "power2.inOut" },
+          0.9 + index * 0.12
+        );
+      });
+
+      tl.fromTo(q(".glow"), { opacity: 0 }, { opacity: 1, duration: 1.2, ease: "power1.out" }, 2.5);
+      tl.fromTo(q(".territory"), { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 1.0, ease: "power2.out" }, 2.7);
+      tl.fromTo(
+        frags,
+        { opacity: 1, scale: 0.72 },
+        { opacity: 0.28, scale: 0.45, duration: 1.1, ease: "power1.inOut", stagger: 0.06, immediateRender: false },
+        2.7
+      );
+
+      tl.fromTo(
+        q(".throne"),
+        { opacity: 0, y: 96, scale: 0.86 },
+        { opacity: 1, y: 0, scale: 1, duration: 1.0, ease: "power3.out" },
+        2.9
+      );
+
+      tl.fromTo(
+        q(".key"),
+        { opacity: 0, x: -36 },
+        { opacity: 1, x: 0, duration: 0.6, ease: "power2.out", stagger: 0.18 },
+        4.2
+      );
+
+      tl.fromTo(q(".narration"), { opacity: 0, y: 34 }, { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" }, 4.9);
+
+      tl.fromTo(q(".stage"), { scale: 1 }, { scale: 1.16, duration: 4.0, ease: "none" }, 5.0);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["scene-01"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,251 @@
+<template>
+  <style>
+    #root {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #07111f;
+      font-family: system-ui, sans-serif;
+      color: #f5f7fa;
+    }
+
+    #root .frame {
+      box-sizing: border-box;
+      width: 100%;
+      height: 100%;
+      padding: 160px 80px 120px 80px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    #root .eyebrow {
+      font-size: 38px;
+      letter-spacing: 4px;
+      color: #65e6c4;
+    }
+
+    #root .title {
+      margin: 26px 0 0 0;
+      font-size: 66px;
+      line-height: 1.25;
+      font-weight: 700;
+      color: #f5f7fa;
+    }
+
+    #root .stage {
+      position: relative;
+      width: 920px;
+      height: 640px;
+      margin-top: 34px;
+      overflow: hidden;
+      border-radius: 24px;
+      background: #07111f;
+    }
+
+    #root .gate-wrap {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 920px;
+      height: 640px;
+    }
+
+    #root .light {
+      position: absolute;
+      left: 80px;
+      top: 60px;
+      width: 760px;
+      height: 520px;
+      border-radius: 24px;
+      background: #ffcc66;
+      opacity: 0.1;
+    }
+
+    #root .hall-frame {
+      position: absolute;
+      left: 80px;
+      top: 60px;
+      width: 760px;
+      height: 520px;
+      box-sizing: border-box;
+      border: 4px solid #65e6c4;
+      border-radius: 24px;
+    }
+
+    #root .sil {
+      position: absolute;
+      top: 410px;
+      width: 66px;
+      height: 170px;
+      border-radius: 33px 33px 8px 8px;
+      background: #07111f;
+    }
+
+    #root .sil.s1 {
+      left: 200px;
+    }
+
+    #root .sil.s2 {
+      left: 356px;
+    }
+
+    #root .sil.s3 {
+      left: 512px;
+    }
+
+    #root .sil.s4 {
+      left: 668px;
+    }
+
+    #root .door {
+      position: absolute;
+      top: 60px;
+      width: 380px;
+      height: 520px;
+      box-sizing: border-box;
+      background: #12243b;
+      border: 4px solid #65e6c4;
+      border-radius: 20px;
+    }
+
+    #root .door.left {
+      left: 80px;
+    }
+
+    #root .door.right {
+      left: 460px;
+    }
+
+    #root .door-mark {
+      position: absolute;
+      left: 50%;
+      top: 210px;
+      width: 12px;
+      height: 100px;
+      border-radius: 6px;
+      background: #ffcc66;
+    }
+
+    #root .door.left .door-mark {
+      margin-left: -60px;
+    }
+
+    #root .door.right .door-mark {
+      margin-left: 48px;
+    }
+
+    #root .keys {
+      margin-top: 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    #root .key {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 38px;
+      color: #f5f7fa;
+    }
+
+    #root .dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #65e6c4;
+    }
+
+    #root .key.warm .dot {
+      background: #ffcc66;
+    }
+
+    #root .narration {
+      margin-top: auto;
+      box-sizing: border-box;
+      width: 920px;
+      padding: 30px 32px;
+      border-radius: 28px;
+      background: #12243b;
+      font-size: 40px;
+      line-height: 1.6;
+      color: #9fb1c7;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene-03" data-width="1080" data-height="1920" data-duration="7">
+    <div class="frame">
+      <div class="eyebrow">03 / 06</div>
+      <h1 class="title">战死的雷神从英灵殿归来</h1>
+
+      <div class="stage">
+        <div class="gate-wrap">
+          <div class="light"></div>
+          <div class="hall-frame"></div>
+          <div class="sil s1"></div>
+          <div class="sil s2"></div>
+          <div class="sil s3"></div>
+          <div class="sil s4"></div>
+          <div class="door left">
+            <div class="door-mark"></div>
+          </div>
+          <div class="door right">
+            <div class="door-mark"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="keys">
+        <div class="key"><span class="dot"></span><span>带着简、海姆达尔和奥丁</span></div>
+        <div class="key warm"><span class="dot"></span><span>只打最后一战</span></div>
+      </div>
+
+      <p class="narration">战死的雷神从英灵殿归来，带着简、海姆达尔和奥丁，只打最后一战。</p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var q = function (selector) {
+        return document.querySelectorAll(selector);
+      };
+
+      var tl = gsap.timeline({ paused: true });
+
+      tl.fromTo(q(".eyebrow"), { opacity: 0, y: -24 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 0.1);
+      tl.fromTo(q(".title"), { opacity: 0, y: 44 }, { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" }, 0.3);
+      tl.fromTo(q(".hall-frame"), { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.7, ease: "power2.out" }, 0.7);
+
+      tl.fromTo(q(".light"), { opacity: 0.1 }, { opacity: 0.42, duration: 2.4, ease: "power1.inOut" }, 0.9);
+
+      tl.fromTo(q(".door.left"), { x: 0 }, { x: -420, duration: 2.6, ease: "power2.inOut" }, 1.0);
+      tl.fromTo(q(".door.right"), { x: 0 }, { x: 420, duration: 2.6, ease: "power2.inOut" }, 1.0);
+
+      var silIds = [".s1", ".s2", ".s3", ".s4"];
+      silIds.forEach(function (id, index) {
+        tl.fromTo(
+          q(id),
+          { opacity: 0, y: 70, scale: 0.88 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.9, ease: "power2.out" },
+          2.2 + index * 0.32
+        );
+      });
+
+      tl.fromTo(
+        q(".key"),
+        { opacity: 0, x: -36 },
+        { opacity: 1, x: 0, duration: 0.6, ease: "power2.out", stagger: 0.18 },
+        4.0
+      );
+
+      tl.fromTo(q(".narration"), { opacity: 0, y: 34 }, { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" }, 4.6);
+
+      tl.fromTo(q(".gate-wrap"), { scale: 1 }, { scale: 1.04, duration: 1.8, ease: "none" }, 5.2);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["scene-03"] = tl;
+    })();
+  </script>
+</template>

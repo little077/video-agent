@@ -1,0 +1,321 @@
+<!doctype html>
+<html
+  lang="zh-CN"
+  data-resolution="portrait"
+  data-composition-variables='[
+    {"id":"sceneLabel","type":"string","label":"场景标识","default":"SCENE 01"},
+    {"id":"headline","type":"string","label":"主标题","default":"可靠 Agent 工作流"},
+    {"id":"subtitle","type":"string","label":"副标题","default":"不是一次完成所有事情"},
+    {"id":"narration","type":"string","label":"口播","default":"一个可靠的 Agent 工作流，不是让模型一次完成所有事情。"},
+    {"id":"visualIntent","type":"string","label":"画面意图","default":"用整体任务与分步流程的对比，表达可靠工作流不依赖模型一次性包办。"},
+    {"id":"animationHint","type":"string","label":"动画提示","default":"一个整体块先出现，再过渡到画面意图和动画提示两张卡片。"},
+    {"id":"sceneDuration","type":"number","label":"场景时长","default":4,"min":2,"max":12,"step":0.5,"unit":"s"},
+    {"id":"background","type":"color","label":"背景色","default":"#07111f"},
+    {"id":"surface","type":"color","label":"卡片色","default":"#12243b"},
+    {"id":"surfaceStrong","type":"color","label":"强调卡片色","default":"#173553"},
+    {"id":"foreground","type":"color","label":"前景色","default":"#f5f7fa"},
+    {"id":"muted","type":"color","label":"次要文字色","default":"#9fb1c7"},
+    {"id":"accent","type":"color","label":"主强调色","default":"#65e6c4"},
+    {"id":"accentWarm","type":"color","label":"暖色强调","default":"#ffcc66"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>VideoSpec 场景模板</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        margin: 0;
+        overflow: hidden;
+        background: var(--background);
+        font-family: system-ui, sans-serif;
+      }
+
+      #root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        color: var(--foreground);
+        background: linear-gradient(160deg, var(--surfaceStrong) 0%, var(--background) 62%, #050b14 100%);
+      }
+
+      .scene-shell {
+        position: absolute;
+        inset: 0;
+      }
+
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 142px 82px 104px;
+      }
+
+      .grid {
+        position: absolute;
+        inset: 0;
+        opacity: 0.12;
+        background-image:
+          linear-gradient(var(--muted) 1px, transparent 1px),
+          linear-gradient(90deg, var(--muted) 1px, transparent 1px);
+        background-size: 72px 72px;
+      }
+
+      .content {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        height: 100%;
+        flex-direction: column;
+      }
+
+      .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        color: var(--accent);
+        font-size: 30px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+      }
+
+      .eyebrow::before {
+        display: block;
+        width: 56px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--accent);
+        content: "";
+      }
+
+      h1 {
+        max-width: 910px;
+        margin: 58px 0 28px;
+        font-size: 92px;
+        line-height: 1.06;
+        letter-spacing: -0.05em;
+      }
+
+      .subtitle {
+        max-width: 880px;
+        margin: 0;
+        color: var(--muted);
+        font-size: 42px;
+        line-height: 1.42;
+      }
+
+      .visual-stage {
+        position: relative;
+        display: grid;
+        min-height: 700px;
+        margin-top: 92px;
+        place-items: center;
+      }
+
+      .statement-card,
+      .detail-grid {
+        position: absolute;
+        width: 100%;
+      }
+
+      .statement-card {
+        display: grid;
+        min-height: 410px;
+        padding: 54px;
+        border: 2px solid var(--accentWarm);
+        border-radius: 42px;
+        background: linear-gradient(145deg, var(--surfaceStrong), var(--surface));
+        box-shadow: 0 30px 90px rgba(0, 0, 0, 0.28);
+        place-items: center;
+      }
+
+      .statement-card p {
+        margin: 0;
+        color: var(--accentWarm);
+        font-size: 50px;
+        font-weight: 750;
+        line-height: 1.38;
+        text-align: center;
+      }
+
+      .detail-grid {
+        display: grid;
+        gap: 24px;
+      }
+
+      .detail-card {
+        min-height: 258px;
+        padding: 34px 38px;
+        border: 1px solid var(--accent);
+        border-radius: 30px;
+        background: linear-gradient(130deg, var(--surfaceStrong), var(--surface));
+        box-shadow: 0 18px 52px rgba(0, 0, 0, 0.2);
+      }
+
+      .detail-label {
+        display: block;
+        margin-bottom: 18px;
+        color: var(--accent);
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+      }
+
+      .detail-card p {
+        margin: 0;
+        font-size: 34px;
+        font-weight: 650;
+        line-height: 1.45;
+      }
+
+      .footer {
+        margin-top: auto;
+      }
+
+      .footer-copy {
+        display: flex;
+        justify-content: space-between;
+        color: var(--muted);
+        font-size: 28px;
+      }
+
+      .progress {
+        width: 100%;
+        height: 9px;
+        margin-top: 30px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: var(--surface);
+      }
+
+      .progress-fill {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, var(--accent), var(--accentWarm));
+        transform-origin: left center;
+      }
+    </style>
+  </head>
+  <body>
+    <main
+      id="root"
+      data-composition-id="scene-template"
+      data-start="0"
+      data-width="1080"
+      data-height="1920"
+    >
+      <section id="scene-shell" class="scene-shell">
+        <div id="scene" class="scene">
+          <div class="grid" data-layout-ignore></div>
+          <div id="content" class="content">
+            <div id="eyebrow" class="eyebrow" data-var-text="sceneLabel">SCENE 01</div>
+            <h1 id="headline" data-var-text="headline">可靠 Agent 工作流</h1>
+            <p id="subtitle" class="subtitle" data-var-text="subtitle">不是一次完成所有事情</p>
+
+            <div class="visual-stage" data-layout-allow-overlap>
+              <div id="statement-card" class="statement-card">
+                <p data-var-text="narration">一个可靠的 Agent 工作流，不是让模型一次完成所有事情。</p>
+              </div>
+
+              <div id="detail-grid" class="detail-grid">
+                <article id="detail-visual" class="detail-card">
+                  <span class="detail-label">画面意图</span>
+                  <p data-var-text="visualIntent">用整体任务与分步流程的对比，表达可靠工作流不依赖模型一次性包办。</p>
+                </article>
+                <article id="detail-animation" class="detail-card">
+                  <span class="detail-label">动画提示</span>
+                  <p data-var-text="animationHint">一个整体块先出现，再过渡到画面意图和动画提示两张卡片。</p>
+                </article>
+              </div>
+            </div>
+
+            <div class="footer">
+              <div class="footer-copy">
+                <span>VideoSpec 模板变量</span>
+                <span id="duration-label">4 秒 · 30 FPS · 1080 × 1920</span>
+              </div>
+              <div class="progress">
+                <span id="progress-fill" class="progress-fill"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const variables = window.__hyperframes.getVariables();
+      const sceneDuration = Number(variables.sceneDuration);
+      const handoffAt = Math.min(1.7, sceneDuration * 0.42);
+      const detailAt = Math.max(0.9, handoffAt - 0.12);
+
+      document.getElementById("duration-label").textContent =
+        `${sceneDuration} 秒 · 30 FPS · 1080 × 1920`;
+
+      const tl = gsap.timeline({ paused: true });
+
+      tl.fromTo(
+        "#eyebrow",
+        { opacity: 0, y: 28 },
+        { opacity: 1, y: 0, duration: 0.32, ease: "power4.out" },
+        0.1,
+      );
+      tl.fromTo(
+        "#headline",
+        { opacity: 0, y: 70 },
+        { opacity: 1, y: 0, duration: 0.58, ease: "power4.out" },
+        0.22,
+      );
+      tl.fromTo(
+        "#subtitle",
+        { opacity: 0, y: 38 },
+        { opacity: 1, y: 0, duration: 0.44, ease: "power3.out" },
+        0.52,
+      );
+      tl.fromTo(
+        "#statement-card",
+        { opacity: 0, scale: 0.78 },
+        { opacity: 1, scale: 1, duration: 0.56, ease: "back.out(1.5)" },
+        0.72,
+      );
+      tl.to(
+        "#statement-card",
+        { opacity: 0, scale: 0.92, duration: 0.28, ease: "power2.in" },
+        handoffAt,
+      );
+      tl.fromTo(
+        ".detail-card",
+        { opacity: 0, x: -56, scale: 0.95 },
+        {
+          opacity: 1,
+          x: 0,
+          scale: 1,
+          duration: 0.46,
+          stagger: 0.1,
+          ease: "power4.out",
+        },
+        detailAt,
+      );
+      tl.fromTo(
+        "#progress-fill",
+        { scaleX: 0 },
+        { scaleX: 1, duration: Math.max(1.9, sceneDuration - 0.1), ease: "none" },
+        0.1,
+      );
+
+      window.__timelines["scene-template"] = tl;
+    </script>
+  </body>
+</html>

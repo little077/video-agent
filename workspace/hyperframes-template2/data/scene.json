@@ -1,0 +1,16 @@
+{
+  "sceneLabel": "SCENE 01",
+  "headline": "可靠的 Agent 工作流",
+  "subtitle": "不是一次完成所有事情",
+  "narration": "一个可靠的 Agent 工作流，不是让模型一次完成所有事情。",
+  "visualIntent": "用对比表达“不靠一次完成”，突出分工而非一次到底",
+  "animationHint": "标题淡入，分叉箭头从“一次完成”划掉并显示“分工”",
+  "sceneDuration": 5.0,
+  "background": "#07111f",
+  "surface": "#12243b",
+  "surfaceStrong": "#173553",
+  "foreground": "#f5f7fa",
+  "muted": "#9fb1c7",
+  "accent": "#65e6c4",
+  "accentWarm": "#ffcc66"
+}

@@ -1,0 +1,11 @@
+{
+  "duration": 12,
+  "assertions": [
+    { "kind": "appearsBy", "selector": "#scene-01-headline", "bySec": 0.8 },
+    { "kind": "appearsBy", "selector": "#scene-02-headline", "bySec": 4.8 },
+    { "kind": "appearsBy", "selector": "#scene-03-headline", "bySec": 8.8 },
+    { "kind": "staysInFrame", "selector": "#scene-01-content" },
+    { "kind": "staysInFrame", "selector": "#scene-02-content" },
+    { "kind": "staysInFrame", "selector": "#scene-03-content" }
+  ]
+}

@@ -1,0 +1,326 @@
+<!doctype html>
+<html
+  lang="zh-CN"
+  data-composition-variables='[
+    {"id":"sceneLabel","type":"string","label":"场景标签","default":"SCENE 03"},
+    {"id":"headline","type":"string","label":"主标题","default":"场景主标题"},
+    {"id":"subtitle","type":"string","label":"副标题","default":"场景副标题"},
+    {"id":"narration","type":"string","label":"口播","default":"场景口播"},
+    {"id":"visualIntent","type":"string","label":"视觉意图","default":"场景视觉意图"},
+    {"id":"animationHint","type":"string","label":"动画提示","default":"场景动画提示"},
+    {"id":"sceneDuration","type":"number","label":"场景时长","default":4,"min":2,"max":12,"step":0.5,"unit":"s"},
+    {"id":"globalWindow","type":"string","label":"全局窗口","default":"全局时间窗口"},
+    {"id":"localWindow","type":"string","label":"局部窗口","default":"局部时间窗口"},
+    {"id":"background","type":"color","label":"背景色","default":"#07111f"},
+    {"id":"surface","type":"color","label":"表面色","default":"#12243b"},
+    {"id":"surfaceStrong","type":"color","label":"强调表面色","default":"#173553"},
+    {"id":"foreground","type":"color","label":"前景色","default":"#f5f7fa"},
+    {"id":"muted","type":"color","label":"次要文字色","default":"#9fb1c7"},
+    {"id":"accent","type":"color","label":"强调色","default":"#65e6c4"},
+    {"id":"accentWarm","type":"color","label":"暖强调色","default":"#ffcc66"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+  </head>
+  <body>
+    <template>
+      <style>
+        #root {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          overflow: hidden;
+          color: var(--foreground);
+          background: linear-gradient(155deg, var(--surface) 0%, var(--background) 62%, #050b14 100%);
+          font-family: system-ui, sans-serif;
+        }
+
+        #scene-03-orbit {
+          position: absolute;
+          top: 470px;
+          left: 130px;
+          width: 820px;
+          height: 820px;
+          border: 1px solid rgba(101, 230, 196, 0.18);
+          border-radius: 50%;
+        }
+
+        #scene-03-content {
+          position: relative;
+          z-index: 1;
+          display: flex;
+          height: 100%;
+          flex-direction: column;
+          padding: 122px 76px 98px;
+        }
+
+        #scene-03-eyebrow {
+          color: #65e6c4;
+          font-size: 28px;
+          font-weight: 800;
+          letter-spacing: 0.16em;
+          opacity: 0;
+        }
+
+        #scene-03-headline {
+          max-width: 900px;
+          margin: 38px 0 18px;
+          font-size: 88px;
+          line-height: 1.08;
+          letter-spacing: -0.05em;
+          opacity: 0;
+        }
+
+        #scene-03-subtitle {
+          margin: 0;
+          color: #9fb1c7;
+          font-size: 39px;
+          font-weight: 650;
+          line-height: 1.4;
+          opacity: 0;
+        }
+
+        #scene-03-stage {
+          position: relative;
+          height: 720px;
+          margin-top: 76px;
+          border: 1px solid rgba(159, 177, 199, 0.2);
+          border-radius: 44px;
+          background: rgba(7, 17, 31, 0.56);
+          box-shadow: 0 30px 90px rgba(0, 0, 0, 0.3);
+        }
+
+        .scene-03-zone {
+          position: absolute;
+          z-index: 1;
+          top: 124px;
+          display: flex;
+          width: 270px;
+          height: 430px;
+          flex-direction: column;
+          align-items: center;
+          justify-content: flex-start;
+          padding: 48px 24px;
+          border: 2px solid rgba(159, 177, 199, 0.34);
+          border-radius: 36px;
+          background: rgba(18, 36, 59, 0.9);
+          text-align: center;
+        }
+
+        #scene-03-source {
+          left: 54px;
+        }
+
+        #scene-03-target {
+          right: 54px;
+        }
+
+        .scene-03-zone-label {
+          color: #9fb1c7;
+          font-size: 28px;
+          font-weight: 760;
+          letter-spacing: 0.1em;
+        }
+
+        .scene-03-zone strong {
+          margin-top: 22px;
+          font-size: 42px;
+          line-height: 1.2;
+        }
+
+        .scene-03-zone p {
+          margin: 20px 24px 0;
+          color: #9fb1c7;
+          font-size: 28px;
+          line-height: 1.45;
+        }
+
+        #scene-03-path {
+          position: absolute;
+          top: 64%;
+          left: 50%;
+          width: 480px;
+          height: 5px;
+          border-radius: 999px;
+          background: linear-gradient(90deg, #65e6c4, #ffcc66);
+          transform-origin: left center;
+        }
+
+        #scene-03-file {
+          position: absolute;
+          z-index: 2;
+          top: 50%;
+          left: 50%;
+          display: flex;
+          width: 190px;
+          height: 176px;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          border: 2px solid #65e6c4;
+          border-radius: 28px;
+          background: linear-gradient(145deg, #173553, #12243b);
+          box-shadow: 0 22px 62px rgba(0, 0, 0, 0.36);
+        }
+
+        #scene-03-file-icon {
+          display: grid;
+          width: 58px;
+          height: 66px;
+          border: 4px solid #65e6c4;
+          border-radius: 10px;
+          color: #65e6c4;
+          font-size: 32px;
+          font-weight: 900;
+          place-items: center;
+        }
+
+        #scene-03-file strong {
+          margin-top: 14px;
+          font-size: 28px;
+          line-height: 1.1;
+          text-align: center;
+        }
+
+        #scene-03-narration {
+          margin: auto 0 0;
+          padding: 28px 32px;
+          border-left: 6px solid var(--accentWarm);
+          color: var(--foreground);
+          font-size: 34px;
+          font-weight: 650;
+          line-height: 1.52;
+          opacity: 0;
+        }
+
+        #scene-03-footer {
+          display: flex;
+          justify-content: space-between;
+          margin-top: 40px;
+          color: var(--muted);
+          font-size: 28px;
+        }
+      </style>
+
+      <section
+        id="root"
+        data-composition-id="scene-03"
+        data-width="1080"
+        data-height="1920"
+      >
+        <div id="scene-03-orbit" data-layout-ignore></div>
+        <div id="scene-03-content">
+          <div id="scene-03-eyebrow" data-var-text="sceneLabel">SCENE 03</div>
+          <h1 id="scene-03-headline" data-var-text="headline">场景主标题</h1>
+          <p id="scene-03-subtitle" data-var-text="subtitle">场景副标题</p>
+
+          <section id="scene-03-stage" data-layout-allow-overlap>
+            <article id="scene-03-source" class="scene-03-zone">
+              <span class="scene-03-zone-label">CURRENT STAGE</span>
+              <strong>当前阶段</strong>
+              <p>生成并保存可检查的结果</p>
+            </article>
+
+            <div id="scene-03-path"></div>
+            <div id="scene-03-file">
+              <span id="scene-03-file-icon">✓</span>
+              <strong>video-spec.md</strong>
+            </div>
+
+            <article id="scene-03-target" class="scene-03-zone">
+              <span class="scene-03-zone-label">NEXT STAGE</span>
+              <strong>下一阶段</strong>
+              <p>读取正式产物继续执行</p>
+            </article>
+
+          </section>
+
+          <p id="scene-03-narration" data-var-text="narration">场景口播</p>
+          <div id="scene-03-footer">
+            <span data-var-text="globalWindow">全局时间窗口</span>
+            <span data-var-text="localWindow">局部时间窗口</span>
+          </div>
+        </div>
+      </section>
+
+      <script>
+        const variables = window.__hyperframes.getVariables();
+        const sceneDuration = Number(variables.sceneDuration);
+        const timeScale = sceneDuration / 4;
+        const at = (seconds) => seconds * timeScale;
+        const span = (seconds) => Math.max(0.08, seconds * timeScale);
+        const root = document.querySelector('[data-composition-id="scene-03"]');
+        root.dataset.visualIntent = variables.visualIntent;
+        root.dataset.animationHint = variables.animationHint;
+
+        const tl = gsap.timeline({ paused: true });
+
+        tl.set("#scene-03-eyebrow", { opacity: 1, y: 42 }, at(0.08));
+        tl.to("#scene-03-eyebrow", { y: 0, duration: span(0.16), ease: "power4.out" }, at(0.08));
+        tl.set("#scene-03-headline", { opacity: 1, y: 74 }, at(0.22));
+        tl.to("#scene-03-headline", { y: 0, duration: span(0.19), ease: "power4.out" }, at(0.22));
+        tl.set("#scene-03-subtitle", { opacity: 1, y: 46 }, at(0.38));
+        tl.to("#scene-03-subtitle", { y: 0, duration: span(0.15), ease: "power4.out" }, at(0.38));
+
+        tl.fromTo(
+          "#scene-03-stage",
+          { opacity: 0, y: 36, scale: 0.96 },
+          { opacity: 1, y: 0, scale: 1, duration: span(0.46), ease: "power3.out" },
+          at(0.58),
+        );
+        tl.fromTo(
+          "#scene-03-source",
+          { opacity: 0, x: -42 },
+          { opacity: 1, x: 0, duration: span(0.42), ease: "power3.out" },
+          at(0.78),
+        );
+        tl.fromTo(
+          "#scene-03-target",
+          { opacity: 0, x: 42 },
+          { opacity: 1, x: 0, duration: span(0.42), ease: "power3.out" },
+          at(0.86),
+        );
+        tl.fromTo(
+          "#scene-03-path",
+          { xPercent: -50, yPercent: -50, scaleX: 0, opacity: 0 },
+          { scaleX: 1, opacity: 1, duration: span(0.66), ease: "power2.inOut" },
+          at(1.02),
+        );
+
+        tl.addLabel("handoff", at(1.24));
+        tl.fromTo(
+          "#scene-03-file",
+          { xPercent: -50, yPercent: -50, x: -220, y: 100, opacity: 0, scale: 0.82 },
+          { x: 220, y: 100, opacity: 1, scale: 1, duration: span(1.25), ease: "power2.inOut" },
+          "handoff",
+        );
+        tl.to(
+          "#scene-03-target",
+          {
+            borderColor: variables.accentWarm,
+            backgroundColor: "rgba(23, 53, 83, 0.98)",
+            duration: span(1.25),
+            ease: "power2.inOut",
+          },
+          "handoff",
+        );
+        tl.to(
+          "#scene-03-source",
+          { opacity: 0.56, duration: span(1.25), ease: "power2.inOut" },
+          "handoff",
+        );
+
+        tl.fromTo(
+          "#scene-03-narration",
+          { opacity: 0, y: 34 },
+          { opacity: 1, y: 0, duration: span(0.4), ease: "power3.out" },
+          at(0.92),
+        );
+
+        window.__timelines["scene-03"] = tl;
+      </script>
+    </template>
+  </body>
+</html>

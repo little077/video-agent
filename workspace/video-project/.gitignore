@@ -1,0 +1,4 @@
+output/
+.hyperframes/
+.thumbnails/
+node_modules/

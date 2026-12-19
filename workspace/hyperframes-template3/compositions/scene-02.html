@@ -1,0 +1,339 @@
+<!doctype html>
+<html
+  lang="zh-CN"
+  data-composition-variables='[
+    {"id":"sceneLabel","type":"string","label":"场景标签","default":"SCENE 02"},
+    {"id":"headline","type":"string","label":"主标题","default":"场景主标题"},
+    {"id":"subtitle","type":"string","label":"副标题","default":"场景副标题"},
+    {"id":"narration","type":"string","label":"口播","default":"场景口播"},
+    {"id":"visualIntent","type":"string","label":"视觉意图","default":"场景视觉意图"},
+    {"id":"animationHint","type":"string","label":"动画提示","default":"场景动画提示"},
+    {"id":"sceneDuration","type":"number","label":"场景时长","default":4,"min":2,"max":12,"step":0.5,"unit":"s"},
+    {"id":"globalWindow","type":"string","label":"全局窗口","default":"全局时间窗口"},
+    {"id":"localWindow","type":"string","label":"局部窗口","default":"局部时间窗口"},
+    {"id":"background","type":"color","label":"背景色","default":"#07111f"},
+    {"id":"surface","type":"color","label":"表面色","default":"#12243b"},
+    {"id":"surfaceStrong","type":"color","label":"强调表面色","default":"#173553"},
+    {"id":"foreground","type":"color","label":"前景色","default":"#f5f7fa"},
+    {"id":"muted","type":"color","label":"次要文字色","default":"#9fb1c7"},
+    {"id":"accent","type":"color","label":"强调色","default":"#65e6c4"},
+    {"id":"accentWarm","type":"color","label":"暖强调色","default":"#ffcc66"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+  </head>
+  <body>
+    <template>
+      <style>
+        #root {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          overflow: hidden;
+          color: var(--foreground);
+          background: linear-gradient(165deg, var(--background) 0%, #0a1a2d 58%, var(--surfaceStrong) 100%);
+          font-family: system-ui, sans-serif;
+        }
+
+        #scene-02-glow {
+          position: absolute;
+          top: 390px;
+          left: 50%;
+          width: 760px;
+          height: 760px;
+          border-radius: 50%;
+          background: rgba(101, 230, 196, 0.1);
+          filter: blur(90px);
+        }
+
+        #scene-02-content {
+          position: relative;
+          z-index: 1;
+          display: flex;
+          height: 100%;
+          flex-direction: column;
+          padding: 122px 76px 98px;
+        }
+
+        #scene-02-eyebrow {
+          color: #65e6c4;
+          font-size: 28px;
+          font-weight: 800;
+          letter-spacing: 0.16em;
+          opacity: 0;
+        }
+
+        #scene-02-headline {
+          max-width: 900px;
+          margin: 38px 0 18px;
+          font-size: 92px;
+          line-height: 1.06;
+          letter-spacing: -0.05em;
+          opacity: 0;
+        }
+
+        #scene-02-subtitle {
+          margin: 0;
+          color: #9fb1c7;
+          font-size: 39px;
+          font-weight: 650;
+          line-height: 1.4;
+          opacity: 0;
+        }
+
+        #scene-02-board {
+          margin-top: 78px;
+          padding: 34px;
+          border: 1px solid rgba(101, 230, 196, 0.4);
+          border-radius: 42px;
+          background: rgba(18, 36, 59, 0.88);
+          box-shadow: 0 28px 90px rgba(0, 0, 0, 0.32);
+        }
+
+        #scene-02-board-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 8px 10px 28px;
+        }
+
+        #scene-02-board-title {
+          font-size: 30px;
+          font-weight: 760;
+        }
+
+        #scene-02-status {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 12px 18px;
+          border-radius: 999px;
+          background: rgba(101, 230, 196, 0.12);
+          color: #65e6c4;
+          font-size: 28px;
+          font-weight: 760;
+        }
+
+        #scene-02-status-dot {
+          width: 12px;
+          height: 12px;
+          border-radius: 50%;
+          background: #65e6c4;
+        }
+
+        #scene-02-progress-track {
+          height: 9px;
+          margin: 0 10px 32px;
+          overflow: hidden;
+          border-radius: 999px;
+          background: #07111f;
+        }
+
+        #scene-02-progress-fill {
+          display: block;
+          width: 100%;
+          height: 100%;
+          border-radius: inherit;
+          background: linear-gradient(90deg, #65e6c4, #ffcc66);
+          transform-origin: left center;
+        }
+
+        #scene-02-steps {
+          display: grid;
+          gap: 22px;
+        }
+
+        .scene-02-step {
+          display: grid;
+          grid-template-columns: 74px 1fr auto;
+          align-items: center;
+          min-height: 150px;
+          padding: 25px 28px;
+          border: 1px solid rgba(159, 177, 199, 0.26);
+          border-radius: 28px;
+          background: rgba(7, 17, 31, 0.62);
+          opacity: 0;
+        }
+
+        .scene-02-step-number {
+          display: grid;
+          width: 52px;
+          height: 52px;
+          border: 2px solid #65e6c4;
+          border-radius: 50%;
+          color: #65e6c4;
+          font-size: 28px;
+          font-weight: 820;
+          place-items: center;
+        }
+
+        .scene-02-step strong {
+          font-size: 38px;
+          line-height: 1.2;
+        }
+
+        .scene-02-step p {
+          margin: 8px 0 0;
+          color: #9fb1c7;
+          font-size: 28px;
+          line-height: 1.35;
+        }
+
+        .scene-02-check {
+          display: grid;
+          width: 54px;
+          height: 54px;
+          border-radius: 18px;
+          background: #65e6c4;
+          color: #07111f;
+          font-size: 31px;
+          font-weight: 900;
+          place-items: center;
+        }
+
+        #scene-02-narration {
+          margin: auto 0 0;
+          padding: 28px 32px;
+          border-left: 6px solid var(--accent);
+          color: var(--foreground);
+          font-size: 34px;
+          font-weight: 650;
+          line-height: 1.52;
+          opacity: 0;
+        }
+
+        #scene-02-footer {
+          display: flex;
+          justify-content: space-between;
+          margin-top: 40px;
+          color: var(--muted);
+          font-size: 28px;
+        }
+      </style>
+
+      <section
+        id="root"
+        data-composition-id="scene-02"
+        data-width="1080"
+        data-height="1920"
+      >
+        <div id="scene-02-glow" data-layout-ignore></div>
+        <div id="scene-02-content">
+          <div id="scene-02-eyebrow" data-var-text="sceneLabel">SCENE 02</div>
+          <h1 id="scene-02-headline" data-var-text="headline">场景主标题</h1>
+          <p id="scene-02-subtitle" data-var-text="subtitle">场景副标题</p>
+
+          <section id="scene-02-board">
+            <div id="scene-02-board-header">
+              <span id="scene-02-board-title">工作流状态</span>
+              <span id="scene-02-status"><i id="scene-02-status-dot"></i>正在推进</span>
+            </div>
+            <div id="scene-02-progress-track"><span id="scene-02-progress-fill"></span></div>
+            <div id="scene-02-steps">
+              <article class="scene-02-step">
+                <span class="scene-02-step-number">01</span>
+                <div><strong>接收输入</strong><p>保存任务和口播稿</p></div>
+                <span class="scene-02-check">✓</span>
+              </article>
+              <article class="scene-02-step">
+                <span class="scene-02-step-number">02</span>
+                <div><strong>生成规格</strong><p>记录当前业务阶段</p></div>
+                <span class="scene-02-check">✓</span>
+              </article>
+              <article class="scene-02-step">
+                <span class="scene-02-step-number">03</span>
+                <div><strong>准备工程</strong><p>下一阶段继续读取</p></div>
+                <span class="scene-02-check">✓</span>
+              </article>
+            </div>
+          </section>
+
+          <p id="scene-02-narration" data-var-text="narration">场景口播</p>
+          <div id="scene-02-footer">
+            <span data-var-text="globalWindow">全局时间窗口</span>
+            <span data-var-text="localWindow">局部时间窗口</span>
+          </div>
+        </div>
+      </section>
+
+      <script>
+        const variables = window.__hyperframes.getVariables();
+        const sceneDuration = Number(variables.sceneDuration);
+        const timeScale = sceneDuration / 4;
+        const at = (seconds) => seconds * timeScale;
+        const span = (seconds) => Math.max(0.08, seconds * timeScale);
+        const root = document.querySelector('[data-composition-id="scene-02"]');
+        root.dataset.visualIntent = variables.visualIntent;
+        root.dataset.animationHint = variables.animationHint;
+
+        const tl = gsap.timeline({ paused: true });
+
+        tl.set("#scene-02-eyebrow", { opacity: 1, y: 42 }, at(0.08));
+        tl.to("#scene-02-eyebrow", { y: 0, duration: span(0.16), ease: "power4.out" }, at(0.08));
+        tl.set("#scene-02-headline", { opacity: 1, y: 74 }, at(0.22));
+        tl.to("#scene-02-headline", { y: 0, duration: span(0.19), ease: "power4.out" }, at(0.22));
+        tl.set("#scene-02-subtitle", { opacity: 1, y: 46 }, at(0.38));
+        tl.to("#scene-02-subtitle", { y: 0, duration: span(0.15), ease: "power4.out" }, at(0.38));
+
+        tl.fromTo(
+          "#scene-02-board",
+          { opacity: 0, scale: 0.94, y: 36 },
+          { opacity: 1, scale: 1, y: 0, duration: span(0.46), ease: "power3.out" },
+          at(0.58),
+        );
+        tl.fromTo(
+          "#scene-02-progress-fill",
+          { scaleX: 0 },
+          { scaleX: 1, duration: span(2.45), ease: "power1.inOut" },
+          at(0.92),
+        );
+
+        document.querySelectorAll(".scene-02-step").forEach((element, index) => {
+          const start = at(0.76 + index * 0.48);
+          const check = element.querySelector(".scene-02-check");
+          tl.set(element, { opacity: 1, y: 62 }, start);
+          tl.to(element, { y: 0, duration: span(0.18), ease: "power4.out" }, start);
+          tl.fromTo(
+            check,
+            { scale: 0, rotation: -18 },
+            { scale: 1, rotation: 0, duration: span(0.34), ease: "back.out(1.5)" },
+            start + at(0.22),
+          );
+          tl.to(
+            element,
+            {
+              borderColor: "rgba(101, 230, 196, 0.72)",
+              backgroundColor: "rgba(23, 53, 83, 0.86)",
+              duration: span(0.28),
+              ease: "power1.out",
+            },
+            start + at(0.18),
+          );
+        });
+
+        tl.addLabel("state-ready", at(2.65));
+        tl.to(
+          "#scene-02-status",
+          { backgroundColor: "rgba(255, 204, 102, 0.18)", color: variables.accentWarm, duration: span(0.5), ease: "power1.inOut" },
+          "state-ready",
+        );
+        tl.to(
+          "#scene-02-status-dot",
+          { backgroundColor: variables.accentWarm, scale: 1.55, duration: span(0.5), ease: "power1.inOut" },
+          "state-ready",
+        );
+
+        tl.fromTo(
+          "#scene-02-narration",
+          { opacity: 0, y: 34 },
+          { opacity: 1, y: 0, duration: span(0.4), ease: "power3.out" },
+          at(1.18),
+        );
+
+        window.__timelines["scene-02"] = tl;
+      </script>
+    </template>
+  </body>
+</html>

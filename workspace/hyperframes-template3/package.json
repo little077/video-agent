@@ -1,0 +1,15 @@
+{
+  "name": "hyperframes-template3",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare": "uv run --project ../.. python scripts/build_multiscene_data.py ../video-spec.md data/scenes.json templates/index.template.html index.html --limit 3",
+    "test:data": "uv run --project ../.. python -m unittest discover -s tests -p 'test_*.py'",
+    "dev": "npm run prepare && npx --yes hyperframes@0.9.19 preview",
+    "check": "npm run prepare && npx --yes hyperframes@0.9.19 check",
+    "timeline": "npm run prepare && npx --yes hyperframes@0.9.19 timeline --json",
+    "snapshot": "npm run prepare && npx --yes hyperframes@0.9.19 snapshot --at 2,6,10 --output output/snapshots",
+    "render": "npm run prepare && npx --yes hyperframes@0.9.19 render --quality draft --fps 30 --strict --strict-variables --output output/multiscene-preview.mp4",
+    "publish": "npx --yes hyperframes@0.9.19 publish"
+  }
+}

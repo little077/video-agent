@@ -1,0 +1,16 @@
+{
+  "sceneLabel": "SCENE 01",
+  "headline": "文件是交接协议",
+  "subtitle": "结果可检查 · 输入可复用",
+  "narration": "文件让上一阶段的结果，成为下一阶段可验证的输入。",
+  "visualIntent": "左侧的处理阶段生成文件，文件沿着连接线移动到右侧并被下一阶段读取",
+  "animationHint": "一张文件卡从左侧阶段滑向右侧阶段，到达后亮起通过标记",
+  "sceneDuration": 6.0,
+  "background": "#07111f",
+  "surface": "#12243b",
+  "surfaceStrong": "#173553",
+  "foreground": "#f5f7fa",
+  "muted": "#9fb1c7",
+  "accent": "#65e6c4",
+  "accentWarm": "#ffcc66"
+}

@@ -15,6 +15,7 @@ dependencies = [
 
 [project.scripts]
 ai-video-agent = "ai_video_agent.interfaces.main:main"
+generate-video-project = "ai_video_agent.interfaces.project_builder:main"
 
 [build-system]
 requires = ["hatchling"]

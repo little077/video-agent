@@ -1,0 +1,9 @@
+{
+  "duration": 4,
+  "assertions": [
+    { "kind": "appearsBy", "selector": "#headline", "bySec": 0.9 },
+    { "kind": "before", "a": "#one-block", "b": "#segment-1" },
+    { "kind": "staysInFrame", "selector": "#content" },
+    { "kind": "keepsMoving", "withinSelector": "#scene", "maxStaticSec": 1.2 }
+  ]
+}

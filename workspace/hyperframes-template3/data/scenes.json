@@ -1,0 +1,85 @@
+{
+  "source": "workspace/video-spec.md",
+  "title": "多场景视频",
+  "aspectRatio": "9:16",
+  "fps": 30,
+  "sceneCount": 3,
+  "totalDuration": 15.0,
+  "scenes": [
+    {
+      "sceneId": "scene-01",
+      "composition": "compositions/scene-01.html",
+      "start": 0.0,
+      "duration": 5.0,
+      "end": 5.0,
+      "variables": {
+        "sceneLabel": "SCENE 01 · 总论点",
+        "headline": "可靠的 Agent 工作流",
+        "subtitle": "不是一次完成所有事情",
+        "narration": "一个可靠的 Agent 工作流，不是让模型一次完成所有事情。",
+        "visualIntent": "用对比表达“不靠一次完成”，突出分工而非一次到底",
+        "animationHint": "标题淡入，分叉箭头从“一次完成”划掉并显示“分工”",
+        "sceneDuration": 5.0,
+        "globalWindow": "全局 0s～5s",
+        "localWindow": "局部 0s～5s",
+        "background": "#07111f",
+        "surface": "#12243b",
+        "surfaceStrong": "#173553",
+        "foreground": "#f5f7fa",
+        "muted": "#9fb1c7",
+        "accent": "#65e6c4",
+        "accentWarm": "#ffcc66"
+      }
+    },
+    {
+      "sceneId": "scene-02",
+      "composition": "compositions/scene-02.html",
+      "start": 5.0,
+      "duration": 5.0,
+      "end": 10.0,
+      "variables": {
+        "sceneLabel": "SCENE 02 · 第一条原则",
+        "headline": "状态记录",
+        "subtitle": "任务走到哪里",
+        "narration": "第一，状态记录任务走到了哪里。",
+        "visualIntent": "展示任务进度被记录、可追踪",
+        "animationHint": "进度节点依次点亮，当前位置高亮跳动",
+        "sceneDuration": 5.0,
+        "globalWindow": "全局 5s～10s",
+        "localWindow": "局部 0s～5s",
+        "background": "#07111f",
+        "surface": "#12243b",
+        "surfaceStrong": "#173553",
+        "foreground": "#f5f7fa",
+        "muted": "#9fb1c7",
+        "accent": "#65e6c4",
+        "accentWarm": "#ffcc66"
+      }
+    },
+    {
+      "sceneId": "scene-03",
+      "composition": "compositions/scene-03.html",
+      "start": 10.0,
+      "duration": 5.0,
+      "end": 15.0,
+      "variables": {
+        "sceneLabel": "SCENE 03 · 第二条原则",
+        "headline": "文件保存",
+        "subtitle": "下一阶段的正式产物",
+        "narration": "第二，文件保存可以交给下一阶段的正式产物。",
+        "visualIntent": "表现文件以阶段性正式产物的形式被保存并传递给下一阶段",
+        "animationHint": "文件图标生成后沿流水线滑入下一阶段卡片",
+        "sceneDuration": 5.0,
+        "globalWindow": "全局 10s～15s",
+        "localWindow": "局部 0s～5s",
+        "background": "#07111f",
+        "surface": "#12243b",
+        "surfaceStrong": "#173553",
+        "foreground": "#f5f7fa",
+        "muted": "#9fb1c7",
+        "accent": "#65e6c4",
+        "accentWarm": "#ffcc66"
+      }
+    }
+  ]
+}

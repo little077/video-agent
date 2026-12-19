@@ -1,0 +1,96 @@
+<!doctype html>
+<!-- 这是手工维护的总时间轴模板；scripts/build_multiscene_data.py 负责生成 index.html。 -->
+<html lang="zh-CN" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>多场景视频</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        margin: 0;
+        overflow: hidden;
+        background: #07111f;
+        font-family: system-ui, sans-serif;
+      }
+
+      #root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        color: #f5f7fa;
+        background: #07111f;
+      }
+
+      .clip,
+      .scene-slot {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <main
+      id="root"
+      data-composition-id="video-root"
+      data-start="0"
+      data-duration="15"
+      data-width="1080"
+      data-height="1920"
+    >
+      <div
+        id="slot-scene-01"
+        class="clip scene-slot"
+        data-composition-id="scene-01"
+        data-composition-src="compositions/scene-01.html"
+        data-variable-values="{&quot;sceneLabel&quot;:&quot;SCENE 01 · 总论点&quot;,&quot;headline&quot;:&quot;可靠的 Agent 工作流&quot;,&quot;subtitle&quot;:&quot;不是一次完成所有事情&quot;,&quot;narration&quot;:&quot;一个可靠的 Agent 工作流，不是让模型一次完成所有事情。&quot;,&quot;visualIntent&quot;:&quot;用对比表达“不靠一次完成”，突出分工而非一次到底&quot;,&quot;animationHint&quot;:&quot;标题淡入，分叉箭头从“一次完成”划掉并显示“分工”&quot;,&quot;sceneDuration&quot;:5.0,&quot;globalWindow&quot;:&quot;全局 0s～5s&quot;,&quot;localWindow&quot;:&quot;局部 0s～5s&quot;,&quot;background&quot;:&quot;#07111f&quot;,&quot;surface&quot;:&quot;#12243b&quot;,&quot;surfaceStrong&quot;:&quot;#173553&quot;,&quot;foreground&quot;:&quot;#f5f7fa&quot;,&quot;muted&quot;:&quot;#9fb1c7&quot;,&quot;accent&quot;:&quot;#65e6c4&quot;,&quot;accentWarm&quot;:&quot;#ffcc66&quot;}"
+        data-start="0"
+        data-duration="5"
+        data-track-index="1"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <div
+        id="slot-scene-02"
+        class="clip scene-slot"
+        data-composition-id="scene-02"
+        data-composition-src="compositions/scene-02.html"
+        data-variable-values="{&quot;sceneLabel&quot;:&quot;SCENE 02 · 第一条原则&quot;,&quot;headline&quot;:&quot;状态记录&quot;,&quot;subtitle&quot;:&quot;任务走到哪里&quot;,&quot;narration&quot;:&quot;第一，状态记录任务走到了哪里。&quot;,&quot;visualIntent&quot;:&quot;展示任务进度被记录、可追踪&quot;,&quot;animationHint&quot;:&quot;进度节点依次点亮，当前位置高亮跳动&quot;,&quot;sceneDuration&quot;:5.0,&quot;globalWindow&quot;:&quot;全局 5s～10s&quot;,&quot;localWindow&quot;:&quot;局部 0s～5s&quot;,&quot;background&quot;:&quot;#07111f&quot;,&quot;surface&quot;:&quot;#12243b&quot;,&quot;surfaceStrong&quot;:&quot;#173553&quot;,&quot;foreground&quot;:&quot;#f5f7fa&quot;,&quot;muted&quot;:&quot;#9fb1c7&quot;,&quot;accent&quot;:&quot;#65e6c4&quot;,&quot;accentWarm&quot;:&quot;#ffcc66&quot;}"
+        data-start="5"
+        data-duration="5"
+        data-track-index="1"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <div
+        id="slot-scene-03"
+        class="clip scene-slot"
+        data-composition-id="scene-03"
+        data-composition-src="compositions/scene-03.html"
+        data-variable-values="{&quot;sceneLabel&quot;:&quot;SCENE 03 · 第二条原则&quot;,&quot;headline&quot;:&quot;文件保存&quot;,&quot;subtitle&quot;:&quot;下一阶段的正式产物&quot;,&quot;narration&quot;:&quot;第二，文件保存可以交给下一阶段的正式产物。&quot;,&quot;visualIntent&quot;:&quot;表现文件以阶段性正式产物的形式被保存并传递给下一阶段&quot;,&quot;animationHint&quot;:&quot;文件图标生成后沿流水线滑入下一阶段卡片&quot;,&quot;sceneDuration&quot;:5.0,&quot;globalWindow&quot;:&quot;全局 10s～15s&quot;,&quot;localWindow&quot;:&quot;局部 0s～5s&quot;,&quot;background&quot;:&quot;#07111f&quot;,&quot;surface&quot;:&quot;#12243b&quot;,&quot;surfaceStrong&quot;:&quot;#173553&quot;,&quot;foreground&quot;:&quot;#f5f7fa&quot;,&quot;muted&quot;:&quot;#9fb1c7&quot;,&quot;accent&quot;:&quot;#65e6c4&quot;,&quot;accentWarm&quot;:&quot;#ffcc66&quot;}"
+        data-start="10"
+        data-duration="5"
+        data-track-index="1"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+    </main>
+
+    <script>
+      window.__timelines["video-root"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

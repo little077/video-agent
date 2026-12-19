@@ -17,4 +17,6 @@ def create_model():
         model_provider="anthropic",
         api_key=setting.api_key,
         base_url=setting.base_url or "https://api.anthropic.com",
+        # 思考型模型内部推理会占用输出额度，默认 4096 会被 thinking 耗尽导致截断
+        max_tokens=16384,
     )

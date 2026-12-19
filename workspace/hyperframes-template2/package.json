@@ -1,0 +1,15 @@
+{
+  "name": "hyperframes-template2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare": "uv run --project ../.. python scripts/build_scene_data.py ../video-spec.md data/scene.json",
+    "prepare:demo": "uv run --project ../.. python scripts/build_scene_data.py examples/alternate-video-spec.md data/scene-demo.json",
+    "dev": "npm run prepare && npx --yes hyperframes@0.9.19 preview",
+    "check": "npm run prepare && npx --yes hyperframes@0.9.19 check",
+    "snapshot": "npm run prepare && npx --yes hyperframes@0.9.19 snapshot --at 0.8,2,3.8 --output output/snapshots",
+    "render": "npm run prepare && npx --yes hyperframes@0.9.19 render --quality draft --fps 30 --strict --strict-variables --variables-file data/scene.json --output output/preview.mp4",
+    "render:demo": "npm run prepare:demo && npx --yes hyperframes@0.9.19 render --quality draft --fps 30 --strict --strict-variables --variables-file data/scene-demo.json --output output/preview-demo.mp4",
+    "publish": "npx --yes hyperframes@0.9.19 publish"
+  }
+}
