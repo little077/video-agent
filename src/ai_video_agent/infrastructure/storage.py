@@ -49,38 +49,34 @@ def render_video_spec(spec: VideoSpec, design_source: str) -> str:
 
     规则版 save_video_spec 和 DeepAgent 版 generate_video_spec 共用它，
     保证两种生成方式落盘出来的规格文件格式一致。
+
+    模板严格按 VideoSpec / VideoScene 的字段名逐行输出「字段名: 值」，
+    字段名与 schema 保持一致；design_source 不属于 VideoSpec 字段，不渲染进文件。
     """
-    # 按编号顺序（第一幕、第二幕……）渲染 Markdown
-    numerals = "一二三四五六七八九十"
     lines = [
-        f"# 视频规格：{spec.title}",
+        "# Video Spec",
         "",
-        "## 基本信息",
+        "## Basic",
         "",
-        "| 字段 | 值 |",
-        "| --- | --- |",
-        f"| 标题 | {spec.title} |",
-        f"| 画面比例 | {spec.aspect_ratio} |",
-        f"| 帧率 | {spec.fps} fps |",
-        f"| 场景数量 | {len(spec.scenes)} |",
-        f"| 预计总时长 | {spec.estimated_duration_second} 秒 |",
-        f"| 设计来源 | {design_source} |",
+        f"- title: {spec.title}",
+        f"- aspect_ratio: {spec.aspect_ratio}",
+        f"- estimated_duration_second: {spec.estimated_duration_second}s",
+        f"- fps: {spec.fps}",
         "",
-        "## 分幕清单",
+        "## Scenes",
         "",
     ]
-    for index, scene in enumerate(spec.scenes, start=1):
-        scene_label = f"第{numerals[index - 1]}幕"
+    for scene in spec.scenes:
         lines.extend(
             [
-                f"### {scene_label}（{scene.scene_id}）｜ {scene.duration_second} 秒",
+                f"### {scene.scene_id}",
                 "",
-                f"- **口播稿**：{scene.narration}",
-                f"- **画面意图**：{scene.visual_intent}",
-                "- **屏幕文字**：",
-                *[f"  - {element}" for element in scene.text_elements],
-                f"- **动画**：{scene.animation}",
-                f"- **时长**：{scene.duration_second} 秒",
+                f"- scene_id: {scene.scene_id}",
+                f"- narration: {scene.narration}",
+                f"- visual_intent: {scene.visual_intent}",
+                f"- text_elements: {'、'.join(scene.text_elements)}",
+                f"- animation: {scene.animation}",
+                f"- duration_second: {scene.duration_second}s",
                 "",
             ]
         )
