@@ -1,6 +1,4 @@
-# TypedDict：键名和类型都声明死的 dict，用于工作流节点之间传状态（运行时仍是普通 dict，不做校验）。
 from pathlib import Path
-from typing import Literal, TypedDict
 
 # StateGraph：状态图的「构建器」。先用 add_node 登记节点、add_edge 连边，最后 compile() 才把这张
 #   声明式的图编译成可执行对象——它管的是「流程形状」（有哪些步、怎么连），不是节点里的业务逻辑。
@@ -9,8 +7,10 @@ from typing import Literal, TypedDict
 #   它们由框架提供，不用也不能再 add_node。
 from langgraph.graph import END, START, StateGraph
 
-from .schema import VideoRequest
-from .storage import (
+# VideoState / Stage 定义在 domain.state：storage 节点函数也要用它做入参类型，放领域层两边都能引
+from ai_video_agent.domain.schema import VideoRequest
+from ai_video_agent.domain.state import VideoState
+from ai_video_agent.infrastructure.storage import (
     preview_path,
     project_path,
     save_project_state,
@@ -18,34 +18,6 @@ from .storage import (
     video_spec_path,
     writeIfChange,
 )
-
-# 工作流的阶段枚举，推进顺序：RECEIVED -> WAITING_FOR_DESIGN -> DESIGN_READY -> SPEC_READY -> BUILDING -> VALIDATING -> RENDERING -> COMPLETED
-Stage = Literal[
-    "RECEIVED",            # 请求已转成状态，还没开始干活
-    "WAITING_FOR_DESIGN",  # 脚本到手，等设计产出（大概率是挂起点）
-    "DESIGN_READY",        # 设计方案已出，可以拆规格
-    "SPEC_READY",          # 视频规格文件已写好，文字变成可执行清单
-    "BUILDING",            # 按规格生产分镜画面/配音/字幕并拼成工程
-    "VALIDATING",          # 拼接完成，渲染前先查音画对齐、缺素材等
-    "RENDERING",           # 正式转码出片，最耗时
-    "COMPLETED",           # 成片产出，output_path 有值
-    "FAILED",              # 任意阶段都可能跳进来的终态，errors 非空
-]
-
-
-class VideoState(TypedDict):
-    """在视频工作流节点之间传递的最小状态。"""
-
-    thread_id: str                          # 任务身份，给断点续跑和定位工作目录用
-    script: str                             # 口播稿正文，分镜/字幕/配音的唯一文字源头
-    script_path: str | None                 # 口播稿落盘路径，保存后才有值
-    project_state_path: str | None          # 状态快照路径，保存后才有值
-    design_source: Literal["default", "custom"]  # 设计来源，default 走模板、custom 走自定义
-    video_spec_path: str | None             # 视频规格文件路径，SPEC_READY 之后才有值
-    project_path: str | None                # 本次任务的工作目录，放中间产物
-    output_path: str | None                 # 最终成片路径，只有 COMPLETED 非空
-    stage: Stage                            # 当前阶段，节点靠它路由：入口断言、出口推进
-    errors: list[str]                       # 失败原因累加收集箱，空表示目前没出错
 
 
 def create_initial_state(

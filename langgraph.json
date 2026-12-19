@@ -1,7 +1,7 @@
 {
   "dependencies": ["."],
   "graphs": {
-    "demo": "./graph.py:graph"
+    "demo": "./src/ai_video_agent/interfaces/studio_graph.py:graph"
   },
   "env": ".env"
 }

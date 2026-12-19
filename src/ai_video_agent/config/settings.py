@@ -3,8 +3,8 @@ from pydantic import Field, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-# 项目根目录：__file__ 是本文件路径，parents[0] 是文件所在目录，往上数两层正好到项目根
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+# 项目根目录：__file__ 是本文件路径，parents[0] 是文件所在目录，往上数三层正好到项目根
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 
 # 配置类：继承 BaseSettings 后，实例化时会自动去环境变量和 .env 里找值，不用手写 os.getenv
@@ -37,7 +37,8 @@ class AnthropicConfig(BaseSettings):
 def load_anthropic_config() -> AnthropicConfig:
   try:
     # 没有任何参数 = 完全按 .env 和环境变量去读
-    return AnthropicConfig()
+    # pyright 会按字段签名要求传 api_key/model，但 BaseSettings 的字段值本来就该从环境变量来
+    return AnthropicConfig()  # pyright: ignore[reportCallIssue]
   except ValidationError as exc:
     # exc.errors() 是列表，里面装着所有校验失败的字段（不是只报第一个）
     for error in exc.errors():

@@ -7,15 +7,15 @@ from langchain_core.messages import HumanMessage
 from pydantic import ValidationError
 
 # 观察型中间件：打印每次模型调用前后的消息数，不改请求也不改响应
-from .middleware import log_model_call
-# 同包导入：. 表示当前包 ai_video_agent，少了点会去 sys.path 顶层找，导入失败
-from .model import create_model
+from ai_video_agent.middleware import log_model_call
+# 模型适配器在 infrastructure 包
+from ai_video_agent.infrastructure.model import create_model
 # 最终交付物的固定结构：只有“统计哪个词”和“几次”两个字段；VideoRequest 是刚加的输入模型
-from .schema import VideoRequest, WordCount
-from .tool import count_word, read_book
+from ai_video_agent.domain.schema import VideoRequest, WordCount
+from ai_video_agent.tool import count_word, read_book
 # 本节把 main 从「Agent 调用」切到「工作流状态图」演示：
 # build_demo_graph 返回 compile() 好的可执行图；create_initial_state 把校验过的 VideoRequest 转成 VideoState
-from .workflow import build_demo_graph, create_initial_state
+from ai_video_agent.application.workflow import build_demo_graph, create_initial_state
 
 
 SYSTEM_PROMPT = """你是一个通用 Demo，负责处理用户给出的文本类任务。
@@ -44,7 +44,7 @@ def main() -> None:
     # 构造 VideoRequest 的瞬间就会跑 schema 校验：类型、长度、source 取值、clean_text 去空判空全在这时生效。
     # 校验不过会抛 ValidationError，这里统一拦住，给用户友好提示，而不是把整段异常栈糊到脸上
     try:
-        request = VideoRequest(**user_input)
+        request = VideoRequest(**user_input)  # pyright: ignore[reportArgumentType]
     except ValidationError as exc:
         # 1. 先给一句人话结论
         print("输入验证失败")

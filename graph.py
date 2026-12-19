@@ -1,3 +1,3 @@
-from ai_video_agent.workflow import build_demo_graph
+from ai_video_agent.interfaces.studio_graph import graph
 
-graph = build_demo_graph()
+__all__ = ["graph"]

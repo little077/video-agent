@@ -1,10 +1,11 @@
 import json
-from collections.abc import Mapping
 from pathlib import Path
 
+from ai_video_agent.domain.state import VideoState
 
-# 项目根目录：本文件在 src/ai_video_agent/ 下，parents[0]=ai_video_agent，parents[1]=src，parents[2]=项目根
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+# 项目根目录：本文件在 src/ai_video_agent/infrastructure/ 下，parents[0]=infrastructure，parents[1]=ai_video_agent，parents[2]=src，parents[3]=项目根
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 # 本次任务的工作目录（落盘区）：中间产物、状态快照都往这里放，不散落在项目根
 workspace_root = PROJECT_ROOT / "workspace"
@@ -42,7 +43,7 @@ def writeIfChange(path: Path, content: str) -> bool:
     return True
 
 
-def save_script(state: Mapping[str, object]) -> dict[str, object]:
+def save_script(state: VideoState) -> dict[str, object]:
     """把状态里的最终口播稿保存为 script.md。
 
     内容没变化时不重复写入，只打印提示；写文件出错时把阶段置为 FAILED 并记录固定错误文案。
@@ -61,7 +62,7 @@ def save_script(state: Mapping[str, object]) -> dict[str, object]:
         }
 
 
-def save_project_state(state: Mapping[str, object]) -> dict[str, object]:
+def save_project_state(state: VideoState) -> dict[str, object]:
     """把当前状态保存为可观测的 project-state.json 快照。
 
     内容没变化时跳过写入并打印提示；写文件出错时把阶段置为 FAILED 并记录固定错误文案。
