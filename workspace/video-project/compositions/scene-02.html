@@ -1,4 +1,4 @@
-<template>
+<template id="scene-02-template">
   <style>
     #root {
       position: relative;
@@ -6,240 +6,187 @@
       height: 100%;
       overflow: hidden;
       background: #07111f;
-      font-family: system-ui, sans-serif;
       color: #f5f7fa;
+      font-family: system-ui, sans-serif;
     }
 
-    #root .frame {
-      box-sizing: border-box;
+    #root .stage {
+      position: absolute;
+      top: 0;
+      left: 0;
       width: 100%;
       height: 100%;
-      padding: 160px 80px 120px 80px;
+      padding: 120px 72px 100px;
+      box-sizing: border-box;
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
     }
 
-    #root .eyebrow {
-      font-size: 38px;
-      letter-spacing: 4px;
+    #root .badge {
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
       color: #65e6c4;
     }
 
-    #root .title {
-      margin: 26px 0 0 0;
+    #root .headline {
+      margin: 18px 0 0;
       font-size: 66px;
-      line-height: 1.25;
-      font-weight: 700;
-      color: #f5f7fa;
+      font-weight: 800;
+      line-height: 1.2;
     }
 
-    #root .panel-row {
-      margin-top: 44px;
+    #root .panels {
+      flex: 1;
+      margin-top: 56px;
       display: flex;
-      gap: 40px;
+      gap: 24px;
+      box-sizing: border-box;
     }
 
     #root .panel {
-      position: relative;
-      box-sizing: border-box;
-      width: 280px;
-      height: 700px;
-      padding: 30px 24px;
-      border-radius: 32px;
+      flex: 1;
+      border-radius: 28px;
       background: #12243b;
+      border: 3px solid #9fb1c7;
+      box-sizing: border-box;
+      padding: 28px 20px;
       display: flex;
       flex-direction: column;
       align-items: center;
-    }
-
-    #root .accent {
-      position: absolute;
-      left: 26px;
-      top: 26px;
-      width: 56px;
-      height: 8px;
-      border-radius: 4px;
-      background: #65e6c4;
-      transform-origin: left center;
-    }
-
-    #root .accent.warm {
-      background: #ffcc66;
+      justify-content: flex-end;
     }
 
     #root .figure {
-      position: relative;
-      width: 200px;
-      height: 380px;
-      margin-top: 80px;
+      margin-bottom: auto;
+      margin-top: 24px;
     }
 
-    #root .shield {
-      position: absolute;
-      left: 20px;
-      top: 60px;
-      width: 160px;
-      height: 160px;
+    #root .figure-circle {
+      width: 150px;
+      height: 150px;
       border-radius: 50%;
-      background: #9fb1c7;
+      border: 4px solid #65e6c4;
+      box-sizing: border-box;
     }
 
-    #root .shield-core {
-      position: absolute;
-      left: 70px;
-      top: 110px;
-      width: 60px;
-      height: 60px;
-      border-radius: 50%;
-      background: #12243b;
+    #root .figure-shield {
+      width: 150px;
+      height: 170px;
+      border-radius: 24px 24px 76px 76px;
+      border: 4px solid #ffcc66;
+      box-sizing: border-box;
     }
 
-    #root .shield-star {
-      position: absolute;
-      left: 92px;
-      top: 132px;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background: #65e6c4;
+    #root .figure-pod {
+      width: 176px;
+      height: 120px;
+      border-radius: 60px;
+      border: 4px solid #65e6c4;
+      box-sizing: border-box;
     }
 
-    #root .claw {
-      position: absolute;
-      left: 62px;
-      top: 40px;
-      width: 74px;
-      height: 26px;
-      border-radius: 13px;
-      background: #f5f7fa;
-    }
-
-    #root .claw.two {
-      left: 92px;
-      top: 150px;
-    }
-
-    #root .claw.three {
-      left: 62px;
-      top: 260px;
-    }
-
-    #root .capsule {
-      position: absolute;
-      left: 24px;
-      top: 70px;
-      width: 152px;
-      height: 240px;
-      border-radius: 76px;
-      background: #9fb1c7;
-    }
-
-    #root .capsule-glass {
-      position: absolute;
-      left: 48px;
-      top: 100px;
-      width: 104px;
-      height: 110px;
-      border-radius: 52px;
-      background: #07111f;
-    }
-
-    #root .capsule-eye {
-      position: absolute;
-      left: 86px;
-      top: 142px;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: #65e6c4;
-    }
-
-    #root .label {
-      margin-top: auto;
+    #root .name {
+      margin: 0;
       font-size: 30px;
+      font-weight: 700;
       line-height: 1.4;
       text-align: center;
       color: #f5f7fa;
     }
 
     #root .narration {
-      margin-top: auto;
-      box-sizing: border-box;
-      width: 920px;
-      padding: 30px 32px;
-      border-radius: 28px;
-      background: #12243b;
+      margin: 48px 0 0;
       font-size: 40px;
-      line-height: 1.6;
-      color: #9fb1c7;
+      line-height: 1.5;
+      color: #f5f7fa;
     }
   </style>
 
-  <div id="root" data-composition-id="scene-02" data-width="1080" data-height="1920" data-duration="7">
-    <div class="frame">
-      <div class="eyebrow">02 / 06</div>
-      <h1 class="title">但不是所有人都会被改写</h1>
+  <div
+    id="root"
+    data-composition-id="scene-02"
+    data-duration="7"
+    data-width="1080"
+    data-height="1920"
+  >
+    <div class="stage">
+      <div class="badge">02</div>
+      <h1 class="headline">但不是所有人都会被改写</h1>
 
-      <div class="panel-row">
-        <div class="panel p1">
-          <div class="accent"></div>
-          <div class="figure">
-            <div class="shield"></div>
-            <div class="shield-core"></div>
-            <div class="shield-star"></div>
-          </div>
-          <div class="label">史蒂夫</div>
+      <div class="panels">
+        <div class="panel">
+          <div class="figure figure-circle"></div>
+          <p class="name">史蒂夫</p>
         </div>
-
-        <div class="panel p2">
-          <div class="accent warm"></div>
-          <div class="figure">
-            <div class="claw one"></div>
-            <div class="claw two"></div>
-            <div class="claw three"></div>
-          </div>
-          <div class="label">金刚狼</div>
+        <div class="panel">
+          <div class="figure figure-shield"></div>
+          <p class="name">金刚狼</p>
         </div>
-
-        <div class="panel p3">
-          <div class="accent"></div>
-          <div class="figure">
-            <div class="capsule"></div>
-            <div class="capsule-glass"></div>
-            <div class="capsule-eye"></div>
-          </div>
-          <div class="label">从太空舱里醒来的另一个托尼</div>
+        <div class="panel">
+          <div class="figure figure-pod"></div>
+          <p class="name">从太空舱里醒来的另一个托尼</p>
         </div>
       </div>
 
-      <p class="narration">但不是所有人都会被改写：史蒂夫、金刚狼，还有从太空舱里醒来的另一个托尼。</p>
+      <p class="narration">
+        但不是所有人都会被改写：史蒂夫、金刚狼，还有从太空舱里醒来的另一个托尼。
+      </p>
     </div>
   </div>
 
   <script>
     (function () {
-      var q = function (selector) {
-        return document.querySelectorAll(selector);
-      };
+      const root = document.getElementById("root");
+      const tl = gsap.timeline({ paused: true });
 
-      var tl = gsap.timeline({ paused: true });
+      tl.fromTo(
+        root.querySelector(".badge"),
+        { opacity: 0, y: -30 },
+        { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" },
+        0
+      );
 
-      tl.fromTo(q(".eyebrow"), { opacity: 0, y: -24 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 0.1);
-      tl.fromTo(q(".title"), { opacity: 0, y: 44 }, { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" }, 0.3);
+      tl.fromTo(
+        root.querySelector(".headline"),
+        { opacity: 0, y: 50 },
+        { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" },
+        0.15
+      );
 
-      var panelIds = [".p1", ".p2", ".p3"];
-      panelIds.forEach(function (id, index) {
-        var at = 1.0 + index * 0.65;
-        tl.fromTo(q(id), { opacity: 0, y: 80, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: "power3.out" }, at);
-        tl.fromTo(q(id + " .accent"), { opacity: 0, scaleX: 0.25 }, { opacity: 1, scaleX: 1, duration: 0.5, ease: "power2.out" }, at + 0.2);
-        tl.fromTo(q(id + " .figure"), { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.7, ease: "power2.out" }, at + 0.3);
-        tl.fromTo(q(id + " .label"), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, at + 0.45);
+      root.querySelectorAll(".panel").forEach(function (panel, index) {
+        tl.fromTo(
+          panel,
+          { opacity: 0, y: 70, scale: 0.94 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.75,
+            ease: "power2.out"
+          },
+          0.9 + index * 0.7
+        );
+        tl.to(
+          panel,
+          { borderColor: "#65e6c4", duration: 0.5, ease: "power1.out" },
+          0.9 + index * 0.7 + 0.2
+        );
       });
 
-      tl.fromTo(q(".narration"), { opacity: 0, y: 34 }, { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" }, 3.4);
+      tl.fromTo(
+        root.querySelector(".narration"),
+        { opacity: 0, y: 40 },
+        { opacity: 1, y: 0, duration: 0.9, ease: "power2.out" },
+        3.2
+      );
 
-      tl.fromTo(q(".panel-row"), { scale: 1 }, { scale: 1.03, duration: 2.6, ease: "none" }, 4.4);
+      tl.fromTo(
+        root.querySelector(".panels"),
+        { scale: 1 },
+        { scale: 1.04, duration: 3.0, ease: "power1.inOut" },
+        3.8
+      );
 
       window.__timelines = window.__timelines || {};
       window.__timelines["scene-02"] = tl;

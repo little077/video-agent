@@ -15,11 +15,13 @@ from langgraph.graph import END, START, StateGraph
 from ai_video_agent.agents.creat_video_spec_deepagent import generate_video_spec
 
 # VideoState / Stage 定义在 domain.state：storage 节点函数也要用它做入参类型，放领域层两边都能引
+from ai_video_agent.application.project_nodes import (
+    begin_project_build,
+    build_video_project,
+)
 from ai_video_agent.domain.schema import VideoRequest, VideoSpec, VideoScene
 from ai_video_agent.domain.state import VideoState
 from ai_video_agent.infrastructure.storage import (
-    preview_path,
-    project_path,
     render_video_spec,
     save_project_state,
     save_script,
@@ -174,31 +176,6 @@ def save_video_spec(state: VideoState) -> dict[str, object]:
         }
 
 
-def build_demo_project(state: VideoState) -> dict[str, object]:
-    """假节点：模拟搭建视频工程，只写一个预览占位文件，不真正生成视频。不调用hyperframes"""
-
-    # 上游已经失败就直接跳过
-    if state["stage"] == "FAILED":
-        return {}
-    try:
-        # 教学版只写一个预览占位文件；真实项目里这里才产出分镜/配音/字幕/HTML 工程
-        # 注意：这一步产出的是“渲染要用的材料”，不是最终 MP4，所以校验放在它后面
-        preview = (
-            "Demo 预览占位文件\n"
-            f"设计来源：{state['design_source']}\n"
-            f"口播稿：{state['script']}\n"
-        )
-        changed = writeIfChange(preview_path, preview)
-        if not changed:
-            print(f"[build_demo_project] 预览内容没有变化，跳过写入：{preview_path}")
-        # 返回工程目录路径，阶段推进到 BUILDING（工程已搭好，还没开始渲染）
-        return {"project_path": str(project_path), "stage": "BUILDING"}
-    except Exception:
-        return {
-            "stage": "FAILED",
-            "errors": ["构建示例工程失败"],
-        }
-
 
 def validate_demo_outputs(state: VideoState) -> dict[str, object]:
     """检查教学版视频规格和工程路径是否已经准备好。
@@ -260,7 +237,7 @@ def fail_demo(state: VideoState) -> dict[str, object]:
 
 
 def build_demo_graph():
-    """创建本节的状态图：读取 → 落盘口播稿 → 设计 → 规格 → 搭工程 → 校验分叉 → 出片/失败 → 存快照。"""
+    """创建本节的状态图：读取 → 落盘口播稿 → 设计 → 规格 → 准备建工程 → 搭工程 → 校验分叉 → 出片/失败 → 存快照。"""
 
     builder = StateGraph(VideoState)
 
@@ -269,7 +246,8 @@ def build_demo_graph():
     builder.add_node("save_script", save_script)                       # 真节点：写 script.md
     builder.add_node("prepare_design", prepare_design)                 # 假节点：标记 DESIGN_READY
     builder.add_node("generate_video_spec", generate_video_spec)           # 真节点：DeepAgent 生成并写 video-spec.md
-    builder.add_node("build_demo_project", build_demo_project)         # 假节点：搭工程 + 写 preview.txt
+    builder.add_node("begin_project_build", begin_project_build)       # 真节点：检查规格路径并把阶段推进到 BUILDING
+    builder.add_node("build_video_project", build_video_project)       # 真节点：调工程生成 Agent 生成 HyperFrames 工程
     builder.add_node("validate_demo_outputs", validate_demo_outputs)   # 校验：规格和工程目录是否齐全
     builder.add_node("render_demo", render_demo)                       # 假节点：模拟出片
     builder.add_node("fail_demo", fail_demo)                           # 假节点：失败收尾
@@ -280,9 +258,10 @@ def build_demo_graph():
     builder.add_edge("receive_request", "save_script")
     builder.add_edge("save_script", "prepare_design")
     builder.add_edge("prepare_design", "generate_video_spec")
-    builder.add_edge("generate_video_spec", "build_demo_project")
+    builder.add_edge("generate_video_spec", "begin_project_build")
+    builder.add_edge("begin_project_build", "build_video_project")
     # 校验放在搭工程之后、渲染之前：此时规格和工程目录刚产出，渲染还没开始
-    builder.add_edge("build_demo_project", "validate_demo_outputs")
+    builder.add_edge("build_video_project", "validate_demo_outputs")
 
     # ——— 条件边：校验之后分叉，由 route_after_validation 按错误列表决定走哪条 ———
     # errors 为空且 stage 未失败 → render_demo；否则 → fail_demo

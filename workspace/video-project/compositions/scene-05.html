@@ -1,4 +1,4 @@
-<template>
+<template id="scene-05-template">
   <style>
     #root {
       position: relative;
@@ -6,268 +6,315 @@
       height: 100%;
       overflow: hidden;
       background: #07111f;
+      color: #f5f7fa;
       font-family: system-ui, sans-serif;
-      color: #f5f7fa;
-    }
-
-    #root .frame {
-      box-sizing: border-box;
-      width: 100%;
-      height: 100%;
-      padding: 160px 80px 120px 80px;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-    }
-
-    #root .eyebrow {
-      font-size: 38px;
-      letter-spacing: 4px;
-      color: #65e6c4;
-    }
-
-    #root .title {
-      margin: 26px 0 0 0;
-      font-size: 66px;
-      line-height: 1.25;
-      font-weight: 700;
-      color: #f5f7fa;
     }
 
     #root .stage {
-      position: relative;
-      width: 920px;
-      height: 560px;
-      margin-top: 34px;
-      overflow: hidden;
-      border-radius: 24px;
-      background: #07111f;
-    }
-
-    #root .piece {
       position: absolute;
-      top: 60px;
-      width: 175px;
-      height: 360px;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      padding: 120px 72px 100px;
       box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #root .badge {
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      color: #65e6c4;
+    }
+
+    #root .headline {
+      margin: 18px 0 0;
+      font-size: 70px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    #root .arena {
+      position: relative;
+      flex: 1;
+      margin-top: 48px;
+      border-radius: 32px;
       background: #12243b;
-      border: 3px solid #65e6c4;
-      border-radius: 12px;
+      overflow: hidden;
     }
 
-    #root .piece.p1 {
-      left: 110px;
+    #root .axis {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 760px;
+      height: 120px;
+      margin-left: -380px;
+      margin-top: -60px;
     }
 
-    #root .piece.p2 {
-      left: 285px;
-    }
-
-    #root .piece.p3 {
-      left: 460px;
-    }
-
-    #root .piece.p4 {
-      left: 635px;
-    }
-
-    #root .line {
+    #root .axis-line {
       position: absolute;
       left: 0;
-      top: 236px;
-      width: 920px;
-      height: 10px;
-      border-radius: 5px;
+      top: 56px;
+      width: 760px;
+      height: 8px;
+      border-radius: 4px;
       background: #65e6c4;
     }
 
-    #root .tick {
-      position: absolute;
-      top: 218px;
-      width: 8px;
-      height: 46px;
-      border-radius: 4px;
-      background: #ffcc66;
-    }
-
-    #root .tick.t1 {
-      left: 124px;
-    }
-
-    #root .tick.t2 {
-      left: 296px;
-    }
-
-    #root .tick.t3 {
-      left: 456px;
-    }
-
-    #root .tick.t4 {
-      left: 616px;
-    }
-
-    #root .tick.t5 {
-      left: 788px;
-    }
-
-    #root .throne-cluster {
-      position: absolute;
-      left: 360px;
-      top: 130px;
-      width: 200px;
-      height: 240px;
-    }
-
-    #root .throne-back {
+    #root .axis-ticks {
       position: absolute;
       left: 0;
       top: 0;
-      width: 200px;
-      height: 200px;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    #root .tick {
+      width: 8px;
+      height: 44px;
+      border-radius: 4px;
+      background: #9fb1c7;
+    }
+
+    #root .half {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 50%;
+      background: #07111f;
+      border: 3px solid #9fb1c7;
       box-sizing: border-box;
-      border-radius: 22px;
+    }
+
+    #root .half-left {
+      left: 0;
+    }
+
+    #root .half-right {
+      right: 0;
+    }
+
+    #root .throne {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 260px;
+      height: 150px;
+      margin-left: -130px;
+      margin-top: -20px;
+      border-radius: 22px 22px 8px 8px;
       background: #12243b;
       border: 3px solid #ffcc66;
+      box-sizing: border-box;
     }
 
     #root .robe {
       position: absolute;
-      left: 45px;
-      top: 62px;
-      width: 110px;
-      height: 178px;
-      border-radius: 55px 55px 14px 14px;
+      left: 50%;
+      top: 50%;
+      width: 130px;
+      height: 230px;
+      margin-left: -65px;
+      margin-top: -240px;
+      border-radius: 66px 66px 14px 14px;
       background: #f5f7fa;
+      opacity: 0.92;
     }
 
-    #root .keys {
-      margin-top: 28px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    #root .key {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      font-size: 36px;
-      color: #f5f7fa;
-    }
-
-    #root .dot {
-      flex: none;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #65e6c4;
-    }
-
-    #root .key.warm .dot {
-      background: #ffcc66;
-    }
-
-    #root .key.muted {
+    #root .line-secondary {
+      margin: 40px 0 0;
+      font-size: 40px;
+      line-height: 1.45;
       color: #9fb1c7;
+    }
+
+    #root .line-accent {
+      margin: 20px 0 0;
+      font-size: 48px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: #65e6c4;
+    }
+
+    #root .line-warm {
+      margin: 20px 0 0;
+      font-size: 44px;
+      line-height: 1.4;
+      color: #ffcc66;
     }
 
     #root .narration {
-      margin-top: auto;
-      box-sizing: border-box;
-      width: 920px;
-      padding: 28px 30px;
-      border-radius: 28px;
-      background: #12243b;
-      font-size: 38px;
-      line-height: 1.55;
-      color: #9fb1c7;
+      margin: 32px 0 0;
+      font-size: 40px;
+      line-height: 1.5;
+      color: #f5f7fa;
     }
   </style>
 
-  <div id="root" data-composition-id="scene-05" data-width="1080" data-height="1920" data-duration="10">
-    <div class="frame">
-      <div class="eyebrow">05 / 06</div>
-      <h1 class="title">斗界碎成一条时间线</h1>
+  <div
+    id="root"
+    data-composition-id="scene-05"
+    data-duration="10"
+    data-width="1080"
+    data-height="1920"
+  >
+    <div class="stage">
+      <div class="badge">05</div>
+      <h1 class="headline">斗界碎成一条时间线</h1>
 
-      <div class="stage">
-        <div class="piece p1"></div>
-        <div class="piece p2"></div>
-        <div class="piece p3"></div>
-        <div class="piece p4"></div>
-        <div class="line"></div>
-        <div class="tick t1"></div>
-        <div class="tick t2"></div>
-        <div class="tick t3"></div>
-        <div class="tick t4"></div>
-        <div class="tick t5"></div>
-        <div class="throne-cluster">
-          <div class="throne-back"></div>
-          <div class="robe"></div>
+      <div class="arena">
+        <div class="axis">
+          <div class="axis-line"></div>
+          <div class="axis-ticks">
+            <div class="tick"></div>
+            <div class="tick"></div>
+            <div class="tick"></div>
+            <div class="tick"></div>
+            <div class="tick"></div>
+            <div class="tick"></div>
+          </div>
         </div>
+        <div class="half half-left"></div>
+        <div class="half half-right"></div>
+        <div class="robe"></div>
+        <div class="throne"></div>
       </div>
 
-      <div class="keys">
-        <div class="key"><span class="dot"></span><span>变种人一直存在，只有少数人记得旧世界</span></div>
-        <div class="key warm"><span class="dot"></span><span>杜姆变回普通人维克多</span></div>
-        <div class="key muted"><span class="dot"></span><span>不记得自己当过神，只记得女儿的笑</span></div>
-      </div>
-
-      <p class="narration">斗界碎成一条时间线，变种人一直存在，只有少数人记得旧世界。杜姆变回普通人维克多，不记得自己当过神，只记得女儿的笑。</p>
+      <p class="line-secondary">变种人一直存在，只有少数人记得旧世界</p>
+      <p class="line-accent">杜姆变回普通人维克多</p>
+      <p class="line-warm">不记得自己当过神，只记得女儿的笑</p>
+      <p class="narration">
+        斗界碎成一条时间线，变种人一直存在，只有少数人记得旧世界。杜姆变回普通人维克多，不记得自己当过神，只记得女儿的笑。
+      </p>
     </div>
   </div>
 
   <script>
     (function () {
-      var q = function (selector) {
-        return document.querySelectorAll(selector);
-      };
+      const root = document.getElementById("root");
+      const tl = gsap.timeline({ paused: true });
 
-      var tl = gsap.timeline({ paused: true });
-
-      tl.fromTo(q(".eyebrow"), { opacity: 0, y: -24 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 0.1);
-      tl.fromTo(q(".title"), { opacity: 0, y: 44 }, { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" }, 0.3);
-
-      tl.fromTo(q(".piece"), { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.8, ease: "power2.out" }, 0.8);
       tl.fromTo(
-        q(".throne-cluster"),
+        root.querySelector(".badge"),
+        { opacity: 0, y: -30 },
+        { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" },
+        0
+      );
+
+      tl.fromTo(
+        root.querySelector(".headline"),
+        { opacity: 0, y: 50 },
+        { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" },
+        0.15
+      );
+
+      tl.fromTo(
+        root.querySelector(".arena"),
+        { opacity: 0, y: 60 },
+        { opacity: 1, y: 0, duration: 0.9, ease: "power2.out" },
+        0.7
+      );
+
+      tl.fromTo(
+        root.querySelector(".robe"),
+        { opacity: 0, y: 60 },
+        { opacity: 0.92, y: 0, duration: 0.8, ease: "power2.out" },
+        1.4
+      );
+
+      tl.fromTo(
+        root.querySelector(".throne"),
+        { opacity: 0, y: 60 },
+        { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" },
+        1.6
+      );
+
+      tl.fromTo(
+        root.querySelector(".axis-line"),
+        { scaleX: 0, opacity: 0 },
+        { scaleX: 1, opacity: 1, duration: 1.3, ease: "power2.out" },
+        2.9
+      );
+
+      tl.fromTo(
+        root.querySelectorAll(".tick"),
+        { opacity: 0, scaleY: 0.4 },
+        {
+          opacity: 1,
+          scaleY: 1,
+          duration: 0.4,
+          ease: "power1.out",
+          stagger: 0.1
+        },
+        3.6
+      );
+
+      tl.fromTo(
+        root.querySelector(".half-left"),
+        { x: 0, opacity: 1 },
+        { x: -430, opacity: 0, duration: 1.5, ease: "power2.inOut" },
+        2.3
+      );
+
+      tl.fromTo(
+        root.querySelector(".half-right"),
+        { x: 0, opacity: 1 },
+        { x: 430, opacity: 0, duration: 1.5, ease: "power2.inOut" },
+        2.3
+      );
+
+      tl.to(
+        root.querySelector(".robe"),
+        { opacity: 0, duration: 1.0, ease: "power1.inOut" },
+        4.6
+      );
+
+      tl.to(
+        root.querySelector(".throne"),
+        { opacity: 0, duration: 1.0, ease: "power1.inOut" },
+        4.8
+      );
+
+      tl.fromTo(
+        root.querySelector(".line-secondary"),
         { opacity: 0, y: 40 },
-        { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" },
-        1.1
-      );
-
-      var shifts = [
-        { el: ".p1", x: -190 },
-        { el: ".p2", x: -70 },
-        { el: ".p3", x: 70 },
-        { el: ".p4", x: 190 }
-      ];
-      shifts.forEach(function (item, index) {
-        tl.fromTo(q(item.el), { x: 0 }, { x: item.x, duration: 2.2, ease: "power2.inOut" }, 1.8 + index * 0.06);
-      });
-
-      tl.fromTo(q(".line"), { opacity: 0, scaleX: 0.15 }, { opacity: 1, scaleX: 1, duration: 2.4, ease: "power2.out" }, 2.6);
-
-      var tickIds = [".t1", ".t2", ".t3", ".t4", ".t5"];
-      tickIds.forEach(function (id, index) {
-        tl.fromTo(q(id), { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 2.9 + index * 0.22);
-      });
-
-      tl.fromTo(
-        q(".throne-cluster"),
-        { opacity: 1, scale: 1 },
-        { opacity: 0.06, scale: 0.9, duration: 2.2, ease: "power1.inOut", immediateRender: false },
-        3.3
+        { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" },
+        4.9
       );
 
       tl.fromTo(
-        q(".key"),
-        { opacity: 0, x: -36 },
-        { opacity: 1, x: 0, duration: 0.6, ease: "power2.out", stagger: 0.26 },
-        5.6
+        root.querySelector(".line-accent"),
+        { opacity: 0, y: 40 },
+        { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" },
+        6.0
       );
 
-      tl.fromTo(q(".narration"), { opacity: 0, y: 34 }, { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" }, 6.6);
-      tl.fromTo(q(".stage"), { scale: 1 }, { scale: 1.05, duration: 2.4, ease: "none" }, 7.6);
+      tl.fromTo(
+        root.querySelector(".line-warm"),
+        { opacity: 0, y: 40 },
+        { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" },
+        7.0
+      );
+
+      tl.fromTo(
+        root.querySelector(".narration"),
+        { opacity: 0, y: 40 },
+        { opacity: 1, y: 0, duration: 0.9, ease: "power2.out" },
+        7.6
+      );
+
+      tl.fromTo(
+        root.querySelector(".axis"),
+        { scale: 1 },
+        { scale: 1.05, duration: 3.0, ease: "power1.inOut" },
+        5.2
+      );
 
       window.__timelines = window.__timelines || {};
       window.__timelines["scene-05"] = tl;

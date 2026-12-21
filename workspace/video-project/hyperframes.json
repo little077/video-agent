@@ -6,8 +6,6 @@
     "components": "compositions/components",
     "assets": "assets"
   },
-  "media": {
-    "autoProxy": true
-  },
+  "media": { "autoProxy": true },
   "authoringSkill": "general-video"
 }

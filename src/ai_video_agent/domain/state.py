@@ -8,6 +8,7 @@ Stage = Literal[
     "DESIGN_READY",        # 设计方案已出，可以拆规格
     "SPEC_READY",          # 视频规格文件已写好，文字变成可执行清单
     "BUILDING",            # 按规格生产分镜画面/配音/字幕并拼成工程
+    "PROJECT_READY",       # 工程文件已写好，可以渲染
     "VALIDATING",          # 拼接完成，渲染前先查音画对齐、缺素材等
     "RENDERING",           # 正式转码出片，最耗时
     "COMPLETED",           # 成片产出，output_path 有值
