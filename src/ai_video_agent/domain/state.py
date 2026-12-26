@@ -18,7 +18,7 @@ Stage = Literal[
 
 class VideoState(TypedDict):
     """在视频工作流节点之间传递的最小状态。"""
-
+    run_id: str | None                            
     thread_id: str                          # 任务身份，给断点续跑和定位工作目录用
     script: str                             # 口播稿正文，分镜/字幕/配音的唯一文字源头
     script_path: str | None                 # 口播稿落盘路径，保存后才有值

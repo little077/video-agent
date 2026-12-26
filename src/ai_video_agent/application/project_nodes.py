@@ -4,7 +4,7 @@ from langgraph.graph.state import RunnableConfig
 
 from ai_video_agent.agents.video_project_agent import generate_video_project
 from ai_video_agent.domain.state import VideoState
-from ai_video_agent.infrastructure.video_project import VIDEO_SPEC_PATH
+from ai_video_agent.infrastructure.run_workspace import resolve_run_paths
 
 
 def begin_project_build(state: VideoState) -> dict[str, object]:
@@ -42,10 +42,16 @@ def build_video_project(
     return {}
 
   try:
-    # state 里的规格文件路径必须是工作区固定的那份 video-spec.md，
+    # 本次运行的规格文件路径由 state 里的 run_id 推导
+    run_id = state.get("run_id")
+    if not run_id:
+      raise ValueError("缺少 run_id，无法定位本次运行目录")
+    expected_spec_path = resolve_run_paths(str(run_id)).video_spec.resolve()
+
+    # state 里的规格文件路径必须是本次运行目录下的那份 video-spec.md，
     # 防止指向其他文件导致 Agent 读错图纸
     spec_path = Path(str(state["video_spec_path"])).resolve()
-    if spec_path != VIDEO_SPEC_PATH.resolve():
+    if spec_path != expected_spec_path:
       raise ValueError(f"视频规格文件路径不匹配：{spec_path}")
 
     # 真正调用工程生成 Agent（内部会检查输入文件、清空旧目录、跑 Agent、验收）

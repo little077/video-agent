@@ -21,6 +21,7 @@ from ai_video_agent.application.project_nodes import (
 )
 from ai_video_agent.domain.schema import VideoRequest, VideoSpec, VideoScene
 from ai_video_agent.domain.state import VideoState
+from ai_video_agent.infrastructure.run_workspace import create_run_id, prepare
 from ai_video_agent.infrastructure.storage import (
     render_video_spec,
     save_project_state,
@@ -29,6 +30,33 @@ from ai_video_agent.infrastructure.storage import (
     writeIfChange,
 )
 
+
+def initialize_run(state: VideoState)->dict[str, object]:
+    """由服务端生成run_id，并初始化业务逻辑"""
+    run_id = create_run_id()
+    initial_state:dict[str,object] = {
+        "thread_id": None,
+        "script": str(state["script"]).strip(),
+        "script_path": None,
+        "project_state_path": None,
+        "design_source":state.get("design_source","default"),
+        "video_spec_path": None,
+        "project_path": None,
+        "output_path": None,
+        "stage": "RECEIVED", 
+        "errors": [],        
+        "scene_count": 0,
+        "run_id": run_id,
+    }
+    try:
+        prepare(run_id)
+        return initial_state
+    except(FileExistsError, FileNotFoundError, OSError, ValueError) as error:
+        return {
+            **initial_state,
+            "errors": [str(error)],
+            "stage": "FAILED",
+        }
 
 def create_initial_state(
     request: VideoRequest,
@@ -51,6 +79,8 @@ def create_initial_state(
         "stage": "RECEIVED",  # 初始阶段：一切还没开始
         "errors": [],         # 起点没有任何错误、
         "scene_count": 0,
+        "run_id": None,
+        
     }
 
 
@@ -242,7 +272,7 @@ def build_demo_graph():
     builder = StateGraph(VideoState)
 
     # ——— 登记节点：每个函数都是一步处理，读 state 并返回要合并的增量 ———
-    builder.add_node("receive_request", receive_request)              # 假节点：标记 RECEIVED
+    builder.add_node("initialize_run", initialize_run)              # 假节点：标记 RECEIVED
     builder.add_node("save_script", save_script)                       # 真节点：写 script.md
     builder.add_node("prepare_design", prepare_design)                 # 假节点：标记 DESIGN_READY
     builder.add_node("generate_video_spec", generate_video_spec)           # 真节点：DeepAgent 生成并写 video-spec.md
@@ -254,8 +284,8 @@ def build_demo_graph():
     builder.add_node("save_project_state", save_project_state)         # 真节点：写状态快照
 
     # ——— 普通边：固定先后顺序，像水渠一样一环扣一环 ———
-    builder.add_edge(START, "receive_request")
-    builder.add_edge("receive_request", "save_script")
+    builder.add_edge(START, "initialize_run")
+    builder.add_edge("initialize_run", "save_script")
     builder.add_edge("save_script", "prepare_design")
     builder.add_edge("prepare_design", "generate_video_spec")
     builder.add_edge("generate_video_spec", "begin_project_build")

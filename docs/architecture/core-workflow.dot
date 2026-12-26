@@ -1,0 +1,47 @@
+digraph core_workflow {
+  charset="UTF-8";
+  rankdir=TB;
+  bgcolor="#FFFFFF";
+  fontname="Microsoft YaHei";
+  fontsize=16;
+  labelloc="t";
+  label="核心业务工作流：口播稿 → HyperFrames 工程（无真实 MP4 渲染）\n节点颜色：紫=调大模型 Agent，蓝=确定性 Python，灰=教学占位；失败不立刻跳走，后续节点遇 FAILED 空转滑到条件分叉";
+  nodesep=0.32;
+  ranksep=0.48;
+
+  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=11, color="#94A3B8", penwidth=1.2, margin="0.15,0.08"];
+  edge [fontname="Microsoft YaHei", fontsize=10, color="#334155", penwidth=1.2];
+
+  start [label="START", shape=circle, fillcolor="#1E293B", fontcolor="#FFFFFF", width=0.8];
+
+  receive [label="receive_request [占位]\n写回 stage = RECEIVED", fillcolor="#F1F5F9"];
+  save_script [label="save_script [真节点]\n写 workspace/script.md\nstage 不变（失败写 FAILED）", fillcolor="#DBEAFE", color="#3B82F6"];
+  prepare_design [label="prepare_design [占位]\n写回 stage = DESIGN_READY\n（不读取设计方案，纯推进状态）", fillcolor="#F1F5F9"];
+  gen_spec [label="generate_video_spec [真调 LLM]\nDeepAgent + response_format=VideoSpec\nPydantic 校验 → 渲染英文 key Markdown\n写 video-spec.md；stage = SPEC_READY", fillcolor="#DDD6FE", color="#7C3AED", penwidth=1.6];
+  begin_build [label="begin_project_build [真节点]\n检查 video_spec_path 文件真实存在\n（还校验路径等于固定 VIDEO_SPEC_PATH）\nstage = BUILDING", fillcolor="#DBEAFE", color="#3B82F6"];
+  build_proj [label="build_video_project [真调 LLM]\n清空并重建 workspace/video-project/\n工程 Agent 读 SKILL.md 写 HTML 工程\n纯 Python 确定性验收（文件/1080x1920/时长/文字）\n核对场景数 == state.scene_count\nstage = PROJECT_READY, 回填 project_path", fillcolor="#DDD6FE", color="#7C3AED", penwidth=1.6];
+  validate [label="validate_demo_outputs [真节点]\n只检查规格文件与工程目录是否存在\n（不跑 HyperFrames check）\nstage = VALIDATING", fillcolor="#DBEAFE", color="#3B82F6"];
+
+  branch [label="route_after_validation\n条件边判断（不是节点）\nstage==FAILED 或 errors 非空?", shape=diamond, fillcolor="#FEF3C7", color="#D97706", width=2.6];
+
+  render [label="render_demo [教学占位]\n不调用 HyperFrames / 不转码\n只打印日志，stage = COMPLETED\noutput_path 仍为 None", fillcolor="#F1F5F9", style="rounded,filled,dashed"];
+  fail [label="fail_demo [占位收尾]\n打印 errors\nstage = FAILED", fillcolor="#FEE2E2", color="#EF4444"];
+
+  snapshot [label="save_project_state [真节点]\n把当前 state 序列化写入\nworkspace/project-state.json\n（只写快照，不用于恢复断点）", fillcolor="#DBEAFE", color="#3B82F6"];
+  end [label="END", shape=circle, fillcolor="#1E293B", fontcolor="#FFFFFF", width=0.8];
+
+  start -> receive;
+  receive -> save_script;
+  save_script -> prepare_design [label="成功: stage 仍 RECEIVED"];
+  prepare_design -> gen_spec;
+  gen_spec -> begin_build [label="SPEC_READY"];
+  begin_build -> build_proj [label="BUILDING"];
+  build_proj -> validate [label="PROJECT_READY"];
+  validate -> branch [label="VALIDATING"];
+
+  branch -> render [label="正常（errors 为空）", color="#059669", fontcolor="#047857"];
+  branch -> fail [label="失败（任一阶段已置 FAILED）", color="#EF4444", fontcolor="#B91C1C"];
+  render -> snapshot [label="COMPLETED"];
+  fail -> snapshot [label="保持 FAILED"];
+  snapshot -> end;
+}

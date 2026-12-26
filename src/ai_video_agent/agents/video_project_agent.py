@@ -9,15 +9,12 @@ from langgraph.graph.state import RunnableConfig
 from ai_video_agent.domain.state import VideoState
 from ai_video_agent.infrastructure.model import create_model
 from ai_video_agent.infrastructure.project_backend import VideoProjectBackend
-from ai_video_agent.infrastructure.storage import workspace_root
+from ai_video_agent.infrastructure.run_workspace import RunPaths, resolve_run_paths
 from ai_video_agent.infrastructure.video_project import (
-  VIDEO_PROJECT_SKILL_PATH,
-  VIDEO_SPEC_PATH,
   VideoProjectSummary,
   reset_video_project_directory,
   validate_video_project,
 )
-
 
 SystemPrompt = """你负责根据工作区中的 /video-spec.md 创建完整的多场景 HyperFrames 视频工程。
 
@@ -31,8 +28,8 @@ SystemPrompt = """你负责根据工作区中的 /video-spec.md 创建完整的�
 """
 
 
-def create_video_project_agent():
-  """创建搭建视频工程的 DeepAgent"""
+def create_video_project_agent(run_paths: RunPaths):
+  """创建搭建视频工程的 DeepAgent；backend 根目录指向本次运行的目录。"""
 
   # 自定义网关模型不支持 Anthropic 的 cache_control 提示词缓存，
   # 按 provider 注册 harness profile，把 deepagents 自动挂上的提示词缓存中间件剔除
@@ -45,7 +42,7 @@ def create_video_project_agent():
     model=create_model(),
     system_prompt=SystemPrompt,
     backend=VideoProjectBackend(
-      root_dir=workspace_root,
+      root_dir=run_paths.root,
       virtual_mode=True,
     ),
     middleware=[TodoListMiddleware()],
@@ -59,18 +56,24 @@ def generate_video_project(
 ) -> tuple[VideoProjectSummary, list[str]]:
   """准备目录、运行 Agent、验收成果，返回摘要和工具调用记录。"""
 
-  # 检查 workspace 下的 video-spec.md 和 Skill 文档是否存在
+  # 本次运行的路径统一由 state 里的 run_id 推导，缺失时直接报错
+  run_id = state.get("run_id")
+  if not run_id:
+    raise ValueError("缺少 run_id，无法定位本次运行目录")
+  run_paths = resolve_run_paths(str(run_id))
+
+  # 检查本次运行目录下的 video-spec.md 和 Skill 文档是否存在
   missing = []
-  if not VIDEO_SPEC_PATH.is_file():
-    missing.append(str(VIDEO_SPEC_PATH))
-  if not VIDEO_PROJECT_SKILL_PATH.is_file():
-    missing.append(str(VIDEO_PROJECT_SKILL_PATH))
+  if not run_paths.video_spec.is_file():
+    missing.append(str(run_paths.video_spec))
+  if not run_paths.video_project_skill.is_file():
+    missing.append(str(run_paths.video_project_skill))
   if missing:
     raise RuntimeError("缺少文件：" + "、".join(missing))
 
-  reset_video_project_directory()
+  reset_video_project_directory(run_paths)
 
-  agent = create_video_project_agent()
+  agent = create_video_project_agent(run_paths)
   result = agent.invoke(
     {
       "messages": [
@@ -89,7 +92,7 @@ def generate_video_project(
     for call in (getattr(message, "tool_calls", None) or [])
   ]
 
-  summary = validate_video_project()
+  summary = validate_video_project(run_paths)
   return summary, tool_records
 
 

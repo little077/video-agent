@@ -1,7 +1,7 @@
 from pathlib import Path
+
 from pydantic import Field, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
 
 # 项目根目录：__file__ 是本文件路径，parents[0] 是文件所在目录，往上数三层正好到项目根
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -47,3 +47,39 @@ def load_anthropic_config() -> AnthropicConfig:
       print(f"[Anthropic] 配置项 {field_name} 有误：{error['msg']}")
     # 打印完再把异常抛出去，避免程序拿着不完整的配置继续跑
     raise
+
+
+# Agent Server 客户端配置：外部客户端通过它拿到服务地址、图名和超时
+class AgentServerSettings(BaseSettings):
+  """外部客户端连接 Agent Server 所需的最小配置。"""
+
+  url: str = Field(default="http://localhost:2024", min_length=1)
+  graph_id: str = Field(default="video_workflow", min_length=1)
+  timeout_seconds: int = Field(default=1800, ge=1, le=7200)
+
+  model_config = SettingsConfigDict(
+    env_file=PROJECT_ROOT / ".env",
+    env_file_encoding="utf-8",
+    env_prefix="AGENT_SERVER_",
+    extra="ignore",
+    str_strip_whitespace=True,
+  )
+
+
+# 加载 Agent Server 连接配置的入口：成功返回配置对象，失败时报出对应的环境变量名
+def load_agent_server_settings() -> AgentServerSettings:
+  """加载 Agent Server 连接配置。"""
+
+  try:
+    # 同 AnthropicConfig：字段值全部来自环境变量 / .env，不需要手动传参
+    return AgentServerSettings()  # pyright: ignore[reportCallIssue]
+  except ValidationError as error:
+    # loc 第一段是字段名，拼上前缀就是 .env 里对应的环境变量名（如 AGENT_SERVER_URL）
+    variable_names = {
+      f"AGENT_SERVER_{str(item['loc'][0]).upper()}"
+      for item in error.errors()
+      if item["loc"]
+    }
+    raise RuntimeError(
+      "Agent Server 客户端配置错误，请检查：" + "、".join(sorted(variable_names))
+    ) from error

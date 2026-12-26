@@ -4,7 +4,7 @@
 # field_validator：Pydantic v2 的字段校验器装饰器，用它把一个方法注册成"某个字段每次赋值都要过一遍的检查"
 from typing import List, Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class WordCount(BaseModel):
@@ -105,3 +105,17 @@ class VideoSpec(BaseModel):
     @property
     def estimated_duration_second(self) ->int:
         return sum(scene.duration_second for scene in self.scenes)
+
+
+
+class VideoWorkFlowInput(VideoRequest):
+    """Agent Server 和外部客户端允许提交的公开字段。"""
+
+  
+    source: Literal["default", "custom"] = Field(
+        default="default",
+        description="当前阶段使用的默认设计",
+    )
+
+    # extra="forbid"：拒绝外部客户端传入未声明的额外字段，避免脏输入混进工作流
+    model_config = ConfigDict(extra="forbid")
