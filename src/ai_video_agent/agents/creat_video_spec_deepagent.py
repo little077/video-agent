@@ -11,11 +11,8 @@ from langgraph.graph.state import RunnableConfig
 from ai_video_agent.domain.schema import VideoSpec
 from ai_video_agent.domain.state import VideoState
 from ai_video_agent.infrastructure.model import create_model
-from ai_video_agent.infrastructure.storage import (
-  render_video_spec,
-  video_spec_path,
-  writeIfChange,
-)
+from ai_video_agent.infrastructure.run_workspace import resolve_run_paths
+from ai_video_agent.infrastructure.storage import render_video_spec, writeIfChange
 
 
 SystemPrompt = """
@@ -84,15 +81,22 @@ def generate_video_spec(state: VideoState, config: RunnableConfig) -> dict[str, 
     if not isinstance(spec, VideoSpec):
       raise TypeError("模型没有返回合法的视频规格")
 
+    # 本次运行的规格文件路径由 state 里的 run_id 推导（var/runs/<run_id>/video-spec.md），
+    # 与 build_video_project 的路径校验用同一套定位规则
+    run_id = state.get("run_id")
+    if not run_id:
+      raise ValueError("缺少 run_id，无法定位本次运行目录")
+    spec_path = resolve_run_paths(str(run_id)).video_spec
+
     # 渲染模板与规则版 save_video_spec 共用，落盘格式保持一致
     content = render_video_spec(spec, str(state["design_source"]))
-    changed = writeIfChange(video_spec_path, content)
+    changed = writeIfChange(spec_path, content)
     if not changed:
-      print(f"[generate_video_spec] 视频规格内容没有变化，跳过写入：{video_spec_path}")
-    print(f"[generate_video_spec] 视频规格已写入：{video_spec_path}（共 {len(spec.scenes)} 幕）", flush=True)
+      print(f"[generate_video_spec] 视频规格内容没有变化，跳过写入：{spec_path}")
+    print(f"[generate_video_spec] 视频规格已写入：{spec_path}（共 {len(spec.scenes)} 幕）", flush=True)
 
     return {
-      "video_spec_path": str(video_spec_path),
+      "video_spec_path": str(spec_path),
       "scene_count": len(spec.scenes),
       "stage": "SPEC_READY",
     }

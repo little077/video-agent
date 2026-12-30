@@ -10,7 +10,7 @@ export interface NodeEvent {
   update: UpdateRecord | null;
 }
 
-export type StepStatus = "pending" | "active" | "done" | "failed" | "skipped";
+export type StepStatus = "pending" | "active" | "waiting" | "done" | "failed" | "skipped";
 
 export interface StepField {
   key: string;
@@ -42,6 +42,22 @@ export interface WorkflowResult {
   errors: string[];
 }
 
+// user_choice 节点通过 interrupt(user_input) 交出来的选择请求，
+// 与后端 domain/schema.py 的 UserChoice 结构一一对应
+export interface DesignChoiceOption {
+  value: string;
+  label: string;
+  description: string;
+}
+
+export interface DesignChoice {
+  kind: string;
+  version: string;
+  question: string;
+  options: DesignChoiceOption[];
+  instruction: string;
+}
+
 export const MAX_SCRIPT_CHARS = 20000;
 
 interface NodeSpec {
@@ -54,6 +70,8 @@ interface NodeSpec {
 const LEADING_STEPS: NodeSpec[] = [
   { node: "initialize_run", title: "初始化运行" },
   { node: "save_script", title: "保存口播稿" },
+  { node: "mark_waiting_for_design", title: "标记等待设计" },
+  { node: "user_choice", title: "选择设计风格" },
   { node: "prepare_design", title: "准备设计" },
   { node: "generate_video_spec", title: "生成视频规格" },
   { node: "begin_project_build", title: "准备搭建工程" },
@@ -174,7 +192,11 @@ function statusOf(event: NodeEvent | undefined): StepStatus {
   return event.update.stage === "FAILED" ? "failed" : "done";
 }
 
-export function buildSteps(events: NodeEvent[], running: boolean): StepView[] {
+export function buildSteps(
+  events: NodeEvent[],
+  running: boolean,
+  waiting = false,
+): StepView[] {
   // 同一节点只认最后一条事件（理论上每个节点只跑一次，取最后一条更稳）
   const lastByNode = new Map<string, NodeEvent>();
   const extraNodes: string[] = [];
@@ -217,9 +239,81 @@ export function buildSteps(events: NodeEvent[], running: boolean): StepView[] {
     if (activeIndex !== -1) {
       steps[activeIndex] = { ...steps[activeIndex], status: "active" };
     }
+  } else if (waiting) {
+    // 中断时当前节点不会写回事件（user_choice 停在 interrupt 里），
+    // 把第一条还没执行的步骤标成「等待选择」，让流水线停在哪一步一眼可见
+    const waitingIndex = steps.findIndex((step) => step.status === "pending");
+    if (waitingIndex !== -1) {
+      steps[waitingIndex] = { ...steps[waitingIndex], status: "waiting" };
+    }
   }
 
   return steps;
+}
+
+// interrupt() 停下时，updates 流会多出一条 __interrupt__ 伪节点：
+// 值是 [{ value: <interrupt 传入的 payload>, id, response_schema }]，它不是步骤事件
+function toDesignChoice(raw: unknown): DesignChoice | null {
+  const first = Array.isArray(raw) ? raw[0] : raw;
+  if (!isRecord(first)) {
+    return null;
+  }
+  const payload = isRecord(first.value) ? first.value : first;
+  if (payload.kind !== "design_choice" || typeof payload.question !== "string") {
+    return null;
+  }
+  if (!Array.isArray(payload.option)) {
+    return null;
+  }
+  const options: DesignChoiceOption[] = [];
+  for (const item of payload.option) {
+    if (
+      !isRecord(item) ||
+      typeof item.value !== "string" ||
+      typeof item.label !== "string" ||
+      typeof item.description !== "string"
+    ) {
+      return null;
+    }
+    options.push({
+      value: item.value,
+      label: item.label,
+      description: item.description,
+    });
+  }
+  if (options.length === 0) {
+    return null;
+  }
+  return {
+    kind: "design_choice",
+    version: typeof payload.version === "string" ? payload.version : "1",
+    question: payload.question,
+    options,
+    instruction: typeof payload.instruction === "string" ? payload.instruction : "",
+  };
+}
+
+export interface ParsedUpdatesChunk {
+  nodes: Array<{ node: string; update: UpdateRecord | null }>;
+  interrupted: boolean;
+  choice: DesignChoice | null;
+}
+
+// 拆一条 updates chunk：普通节点写回原样收集，__interrupt__ 单独抽成选择请求
+export function parseUpdatesChunk(data: unknown): ParsedUpdatesChunk {
+  const parsed: ParsedUpdatesChunk = { nodes: [], interrupted: false, choice: null };
+  if (!isRecord(data)) {
+    return parsed;
+  }
+  for (const [node, update] of Object.entries(data)) {
+    if (node === "__interrupt__") {
+      parsed.interrupted = true;
+      parsed.choice = toDesignChoice(update);
+      continue;
+    }
+    parsed.nodes.push({ node, update: isRecord(update) ? update : null });
+  }
+  return parsed;
 }
 
 function asString(value: unknown): string | null {

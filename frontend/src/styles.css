@@ -408,6 +408,107 @@ textarea {
   overflow-wrap: anywhere;
 }
 
+/* ---------- 中断选择卡：user_choice 通过 interrupt 把选择权交回前端 ---------- */
+
+.choice {
+  margin-top: 18px;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--signal);
+  border-radius: 11px;
+  background: rgba(251, 251, 247, 0.86);
+  animation: rise 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.choice__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--signal-ink);
+}
+
+.choice__dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--signal);
+  animation: pulse 1.1s ease-in-out infinite;
+}
+
+.choice__question {
+  margin: 6px 0 0;
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.choice__instruction {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.choice__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.choice__option {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--paper-bright);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    transform 0.08s ease;
+}
+
+.choice__option:hover {
+  border-color: var(--forest);
+  background: #fff;
+}
+
+.choice__option:active {
+  transform: translateY(1px);
+}
+
+.choice__option-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.choice__option-label {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.choice__option-value {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.choice__option-desc {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
 .composer-foot {
   margin: 18px 2px 0;
   font-size: 12px;
@@ -465,6 +566,7 @@ textarea {
 
 .run-status[data-phase="preparing"],
 .run-status[data-phase="running"],
+.run-status[data-phase="waiting"],
 .run-status[data-phase="failed"],
 .run-status[data-phase="error"] {
   color: var(--signal-ink);
@@ -542,12 +644,14 @@ textarea {
   color: var(--paper-bright);
 }
 
-.step--active .step__marker {
+.step--active .step__marker,
+.step--waiting .step__marker {
   border-color: var(--signal);
   background: var(--signal);
 }
 
-.step--active .step__marker::after {
+.step--active .step__marker::after,
+.step--waiting .step__marker::after {
   content: "";
   position: absolute;
   inset: -1px;
@@ -613,7 +717,8 @@ textarea {
 }
 
 .step--done .step__node,
-.step--active .step__node {
+.step--active .step__node,
+.step--waiting .step__node {
   color: var(--ink-soft);
 }
 
@@ -624,7 +729,8 @@ textarea {
   color: var(--muted);
 }
 
-.step--active .step__status {
+.step--active .step__status,
+.step--waiting .step__status {
   color: var(--signal-ink);
 }
 

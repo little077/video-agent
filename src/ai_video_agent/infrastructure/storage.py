@@ -5,15 +5,6 @@ from ai_video_agent.domain.schema import VideoSpec
 from ai_video_agent.domain.state import VideoState
 from ai_video_agent.infrastructure.run_workspace import resolve_run_paths
 
-# 项目根目录：本文件在 src/ai_video_agent/infrastructure/ 下，parents[0]=infrastructure，parents[1]=ai_video_agent，parents[2]=src，parents[3]=项目根
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
-
-# 旧版单工作区根目录：video_project_agent 仍从这里取 root_dir，按 run 隔离迁移完成后移除
-workspace_root = PROJECT_ROOT / "workspace"
-
-# 旧版固定规格文件路径：规则版 save_video_spec 与规格 Agent 仍引用，迁移完成后移除
-video_spec_path = workspace_root / "video-spec.md"
-
 
 def writeIfChange(path: Path, content: str) -> bool:
     """只有文件内容发生变化时才写入。

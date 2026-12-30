@@ -17,6 +17,7 @@ dist/
 .uv/
 
 # ---- 本项目产物：视频/音频/帧序列，体积大，不入库 ----
+var/
 output/
 outputs/
 assets/generated/

@@ -2,6 +2,7 @@
 # Field：给字段补元信息，这里只用到一个参数 description —— 它会进 JSON Schema 交给模型，
 # 模型就是靠这句话判断该往这个字段里填什么
 # field_validator：Pydantic v2 的字段校验器装饰器，用它把一个方法注册成"某个字段每次赋值都要过一遍的检查"
+from sys import version
 from typing import List, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -16,22 +17,31 @@ class WordCount(BaseModel):
     count: int = Field(ge=0, description="该字或词在全文出现的次数，必须取自 count_word 的返回结果")
 
 
-class VideoRequest(BaseModel):
-    """视频生成请求：脚本内容 + 视频设计来源。"""
+class DesignChoiceOption(BaseModel):
+    """设计选择选项"""
+    value: Literal["default", "custom"]
+    label: str = Field(min_length=1, description="选项的显示文本")
+    description: str = Field(min_length=1, description="选项的描述文本")
 
-    # min_length / max_length 会写进 schema 的 minLength / maxLength，超长超短都会被校验退回
+
+class UserChoice(BaseModel):
+    """工作流暂停时，交给客户端的payload，也就是用户选择"""
+    kind: Literal["design_choice"] = "design_choice"
+    version:Literal["1"] = "1"
+    question: str = Field(min_length=1, description="用户问题")
+    option: list[DesignChoiceOption] = Field(min_length=1, description="用户可选的选项列表")
+    instruction: str = Field(min_length=1, description="用户指令")
+
+class RequestScript(BaseModel):
+
+    """用户测一开始输入的口播稿"""
+     # min_length / max_length 会写进 schema 的 minLength / maxLength，超长超短都会被校验退回
     script: str = Field(
         min_length=1,
         max_length=20000,
         description="视频脚本内容",
     )
-    # Literal 限定只能取这两个值，default 表示默认设计，custom 表示自定义；默认走 default
-    source: Literal["default", "custom"] = Field(
-        default="default",
-        description="视频设计来源，default 表示默认设计，custom 表示自定义",
-    )
-    # ===== 下面两个装饰器叠加，是在把 clean_text 注册成 script 字段的「自动校验器」=====
-    #
+      #
     # ① @field_validator("script")
     #    作用：告诉 Pydantic「以后每次构造 VideoRequest 时（不管是 VideoRequest(script=...)
     #    还是从 dict/JSON 解析），都要把 script 的值先丢进下面这个方法跑一遍」。
@@ -57,7 +67,7 @@ class VideoRequest(BaseModel):
 
         在构造 VideoRequest 时，Pydantic 会自动把 script 的值传进这里；
         必须返回「处理后的值」（这里是 strip 后的字符串），否则字段拿到的是 None。
-        空串抛 ValueError → Pydantic 转成 ValidationError。
+        空串抛 ValueError → Pydant    # ===== 下面两个装饰器叠加，是在把 clean_text 注册成 script 字段的「自动校验器」=====ic 转成 ValidationError。
 
         另外它也是个普通类方法，可直接调用：VideoRequest.clean_text("  x  ") → "x"。
         """
@@ -65,6 +75,16 @@ class VideoRequest(BaseModel):
         if not stripped:
             raise ValueError("文本内容不能为空")
         return stripped
+
+class VideoRequest(RequestScript):
+    """视频生成请求：视频设计来源。"""
+    # Literal 限定只能取这两个值，default 表示默认设计，custom 表示自定义；默认走 default
+    source: Literal["default", "custom"] = Field(
+        default="default",
+        description="视频设计来源，default 表示默认设计，custom 表示自定义",
+    )
+
+  
 
 class VideoScene(BaseModel):
     """视频场景描述"""
@@ -108,14 +128,7 @@ class VideoSpec(BaseModel):
 
 
 
-class VideoWorkFlowInput(VideoRequest):
+class VideoWorkFlowInput(RequestScript):
     """Agent Server 和外部客户端允许提交的公开字段。"""
-
-  
-    source: Literal["default", "custom"] = Field(
-        default="default",
-        description="当前阶段使用的默认设计",
-    )
-
     # extra="forbid"：拒绝外部客户端传入未声明的额外字段，避免脏输入混进工作流
     model_config = ConfigDict(extra="forbid")

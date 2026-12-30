@@ -13,12 +13,15 @@ import {
   buildSteps,
   countChars,
   isRecord,
+  parseUpdatesChunk,
   readResult,
 } from "./lib/pipeline";
 import type {
+  DesignChoice,
   NodeEvent,
   StepStatus,
   StepView,
+  UpdateRecord,
   WorkflowResult,
 } from "./lib/pipeline";
 import { SAMPLE_SCRIPT } from "./sampleScript";
@@ -27,6 +30,7 @@ type RunPhase =
   | "idle"
   | "preparing"
   | "running"
+  | "waiting"
   | "completed"
   | "failed"
   | "error";
@@ -36,6 +40,7 @@ type ServerStatus = "checking" | "online" | "offline";
 const STEP_STATUS_TEXT: Record<StepStatus, string> = {
   pending: "待执行",
   active: "运行中",
+  waiting: "等待选择",
   done: "完成",
   failed: "失败",
   skipped: "已跳过",
@@ -45,10 +50,52 @@ const RUN_STATUS_TEXT: Record<RunPhase, string> = {
   idle: "等待提交口播稿",
   preparing: "正在创建任务",
   running: "工作流运行中",
+  waiting: "等待选择设计风格",
   completed: "运行完成",
   failed: "流程失败",
   error: "运行中断",
 };
+
+interface StreamOutcome {
+  error: string | null;
+  endStatus: string | null;
+  interrupted: boolean;
+  choice: DesignChoice | null;
+}
+
+// 首次提交和中断恢复各开一段 run 流，消费方式相同：
+// updates 里的节点写回交给 onNodes 追加步骤，__interrupt__ 抽成选择请求
+async function consumeRunStream(
+  stream: AsyncIterable<{ event: string; data: unknown }>,
+  onNodes: (nodes: Array<{ node: string; update: UpdateRecord | null }>) => void,
+): Promise<StreamOutcome> {
+  let error: string | null = null;
+  let endStatus: string | null = null;
+  let interrupted = false;
+  let choice: DesignChoice | null = null;
+
+  for await (const chunk of stream) {
+    if (chunk.event === "updates") {
+      const parsed = parseUpdatesChunk(chunk.data);
+      if (parsed.nodes.length > 0) {
+        onNodes(parsed.nodes);
+      }
+      if (parsed.interrupted) {
+        interrupted = true;
+        choice = parsed.choice ?? choice;
+      }
+    } else if (chunk.event === "error") {
+      const data = isRecord(chunk.data) ? chunk.data : {};
+      const message = data.message ?? data.error;
+      error = typeof message === "string" && message.length > 0 ? message : "工作流运行出错";
+    } else if (chunk.event === "end") {
+      const data = isRecord(chunk.data) ? chunk.data : {};
+      endStatus = typeof data.status === "string" ? data.status : null;
+    }
+  }
+
+  return { error, endStatus, interrupted, choice };
+}
 
 const SERVER_STATUS_TEXT: Record<ServerStatus, string> = {
   checking: "检查中",
@@ -209,6 +256,7 @@ export default function App() {
   const [events, setEvents] = useState<NodeEvent[]>([]);
   const [threadId, setThreadId] = useState<string | null>(null);
   const [result, setResult] = useState<WorkflowResult | null>(null);
+  const [choice, setChoice] = useState<DesignChoice | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
@@ -216,12 +264,15 @@ export default function App() {
 
   const eventIdRef = useRef(0);
   const inFlightRef = useRef(false);
+  const assistantIdRef = useRef<string | null>(null);
 
-  const busy = phase === "preparing" || phase === "running";
+  // streaming：当前有 run 流在跑；busy：整个任务占着界面（含中断等用户选择）
+  const streaming = phase === "preparing" || phase === "running";
+  const busy = streaming || phase === "waiting";
   const charCount = countChars(script);
   const tooLong = charCount > MAX_SCRIPT_CHARS;
   const canSubmit = !busy && charCount > 0 && !tooLong;
-  const steps = buildSteps(events, busy);
+  const steps = buildSteps(events, streaming, phase === "waiting");
   const showIntro =
     events.length === 0 && !busy && phase !== "failed" && phase !== "completed";
   const buttonLabel =
@@ -229,8 +280,60 @@ export default function App() {
       ? "正在连接服务…"
       : phase === "running"
         ? "生成中…"
-        : "开始生成";
+        : phase === "waiting"
+          ? "等待选择…"
+          : "开始生成";
   const serverAddress = AGENT_SERVER_URL.replace(/^https?:\/\//, "");
+
+  const pushNodeEvents = (nodes: Array<{ node: string; update: UpdateRecord | null }>) => {
+    const additions: NodeEvent[] = nodes.map(({ node, update }) => {
+      eventIdRef.current += 1;
+      return { id: eventIdRef.current, node, update };
+    });
+    setEvents((previous) => [...previous, ...additions]);
+  };
+
+  // 一段 run 流结束后的统一收尾：读取最新状态，再决定「等选择 / 出错 / 完成 / 失败」
+  const finishRun = async (thread: string, startedAtMs: number, outcome: StreamOutcome) => {
+    let summary: WorkflowResult | null = null;
+    try {
+      const state = await client.threads.getState(thread);
+      if (isRecord(state.values)) {
+        summary = readResult(state.values);
+        setResult(summary);
+      }
+    } catch {
+      // 读最终状态失败时不覆盖流里的错误，交给下面统一提示
+    }
+
+    setElapsed(Math.floor((Date.now() - startedAtMs) / 1000));
+
+    // 中断时 end 事件的 status 仍是 success，必须先认 __interrupt__ 再判正常收尾
+    if (outcome.interrupted) {
+      if (outcome.choice) {
+        setChoice(outcome.choice);
+        setPhase("waiting");
+      } else {
+        setErrorMessage("工作流暂停了，但没有读到可识别的选择请求，请重新点「开始生成」再试一次。");
+        setPhase("error");
+      }
+      return;
+    }
+    if (outcome.error || (outcome.endStatus !== null && outcome.endStatus !== "success")) {
+      setErrorMessage(
+        outcome.error ??
+          `运行没有正常结束（状态：${outcome.endStatus}），请重新点「开始生成」再试一次。`,
+      );
+      setPhase("error");
+      return;
+    }
+    if (summary === null) {
+      setErrorMessage("工作流已经结束，但没有读到最终状态，请重新点「开始生成」再试一次。");
+      setPhase("error");
+      return;
+    }
+    setPhase(summary.stage === "FAILED" ? "failed" : "completed");
+  };
 
   // 每 15 秒探活一次，页面一打开也立刻探一次
   useEffect(() => {
@@ -277,71 +380,54 @@ export default function App() {
     setEvents([]);
     setThreadId(null);
     setResult(null);
+    setChoice(null);
     setErrorMessage(null);
     setElapsed(0);
     setStartedAt(startedAtMs);
 
     try {
       const assistantId = await findAssistantId();
+      assistantIdRef.current = assistantId;
       const thread = await client.threads.create();
       setThreadId(thread.thread_id);
       setPhase("running");
 
-      let streamError: string | null = null;
-      let endStatus: string | null = null;
       const stream = client.runs.stream(thread.thread_id, assistantId, {
         input: { script: submitted },
         streamMode: "updates",
       });
-
-      for await (const chunk of stream) {
-        if (chunk.event === "updates") {
-          const additions: NodeEvent[] = [];
-          for (const [node, update] of Object.entries(chunk.data)) {
-            eventIdRef.current += 1;
-            additions.push({
-              id: eventIdRef.current,
-              node,
-              update: isRecord(update) ? update : null,
-            });
-          }
-          if (additions.length > 0) {
-            setEvents((previous) => [...previous, ...additions]);
-          }
-        } else if (chunk.event === "error") {
-          streamError = chunk.data.message || chunk.data.error || "工作流运行出错";
-        } else if (chunk.event === "end") {
-          endStatus = chunk.data?.status ?? null;
-        }
-      }
-
-      let summary: WorkflowResult | null = null;
-      try {
-        const state = await client.threads.getState(thread.thread_id);
-        if (isRecord(state.values)) {
-          summary = readResult(state.values);
-          setResult(summary);
-        }
-      } catch {
-        // 读最终状态失败时不覆盖流里的错误，交给下面统一提示
-      }
-
+      const outcome = await consumeRunStream(stream, pushNodeEvents);
+      await finishRun(thread.thread_id, startedAtMs, outcome);
+    } catch (error) {
       setElapsed(Math.floor((Date.now() - startedAtMs) / 1000));
+      setErrorMessage(describeError(error));
+      setPhase("error");
+    } finally {
+      inFlightRef.current = false;
+    }
+  };
 
-      if (streamError || (endStatus !== null && endStatus !== "success")) {
-        setErrorMessage(
-          streamError ??
-            `运行没有正常结束（状态：${endStatus}），请重新点「开始生成」再试一次。`,
-        );
-        setPhase("error");
-        return;
-      }
-      if (summary === null) {
-        setErrorMessage("工作流已经结束，但没有读到最终状态，请重新点「开始生成」再试一次。");
-        setPhase("error");
-        return;
-      }
-      setPhase(summary.stage === "FAILED" ? "failed" : "completed");
+  // 中断后恢复：resume 的值会作为 user_choice 节点的写回并入状态，
+  // 所以必须传 { design_source: value } 这段增量，而不是裸字符串
+  const handleChoose = async (value: string) => {
+    const thread = threadId;
+    const assistantId = assistantIdRef.current;
+    if (!thread || !assistantId || phase !== "waiting" || inFlightRef.current) {
+      return;
+    }
+    inFlightRef.current = true;
+    const startedAtMs = startedAt ?? Date.now();
+    setChoice(null);
+    setErrorMessage(null);
+    setPhase("running");
+
+    try {
+      const stream = client.runs.stream(thread, assistantId, {
+        command: { resume: { design_source: value } },
+        streamMode: "updates",
+      });
+      const outcome = await consumeRunStream(stream, pushNodeEvents);
+      await finishRun(thread, startedAtMs, outcome);
     } catch (error) {
       setElapsed(Math.floor((Date.now() - startedAtMs) / 1000));
       setErrorMessage(describeError(error));
@@ -429,17 +515,48 @@ export default function App() {
               type="submit"
               className="primary-btn"
               disabled={!canSubmit}
-              data-busy={busy}
+              data-busy={streaming}
             >
               {buttonLabel}
             </button>
             {startedAt !== null && (
               <span className="elapsed" aria-hidden="true">
-                {busy ? "已用时" : "用时"}{" "}
+                {streaming ? "已用时" : "用时"}{" "}
                 <span className="mono">{formatDuration(elapsed)}</span>
               </span>
             )}
           </div>
+
+          {phase === "waiting" && choice && (
+            <div className="choice" role="group" aria-labelledby="choice-question">
+              <p className="choice__eyebrow">
+                <span className="choice__dot" aria-hidden="true" />
+                工作流已暂停，等待你的选择
+              </p>
+              <h3 className="choice__question" id="choice-question">
+                {choice.question}
+              </h3>
+              {choice.instruction && (
+                <p className="choice__instruction">{choice.instruction}</p>
+              )}
+              <div className="choice__options">
+                {choice.options.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className="choice__option"
+                    onClick={() => void handleChoose(option.value)}
+                  >
+                    <span className="choice__option-head">
+                      <span className="choice__option-label">{option.label}</span>
+                      <code className="choice__option-value">{option.value}</code>
+                    </span>
+                    <span className="choice__option-desc">{option.description}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {errorMessage && (
             <div className="notice notice--error" role="alert">
@@ -463,7 +580,7 @@ export default function App() {
               <span aria-live="polite">{RUN_STATUS_TEXT[phase]}</span>
               {startedAt !== null && (
                 <span className="run-status__time" aria-hidden="true">
-                  {busy ? "已用时 " : "用时 "}
+                  {streaming ? "已用时 " : "用时 "}
                   {formatDuration(elapsed)}
                 </span>
               )}
@@ -478,7 +595,7 @@ export default function App() {
             </p>
           )}
 
-          <ol className="steps" aria-busy={busy}>
+          <ol className="steps" aria-busy={streaming}>
             {steps.map((step, index) => (
               <StepItem key={step.key} step={step} index={index} />
             ))}

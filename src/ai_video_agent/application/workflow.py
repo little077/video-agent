@@ -2,6 +2,7 @@ import math
 import re
 from pathlib import Path
 
+from langgraph.types import interrupt
 from pydantic import ValidationError
 
 # StateGraph：状态图的「构建器」。先用 add_node 登记节点、add_edge 连边，最后 compile() 才把这张
@@ -10,6 +11,7 @@ from pydantic import ValidationError
 #   add_edge(START, "x") 表示图一启动就进 x；add_edge("x", END) 表示 x 跑完就收工。
 #   它们由框架提供，不用也不能再 add_node。
 from langgraph.graph import END, START, StateGraph
+from langgraph.graph.state import RunnableConfig
 
 # 规格节点换成 DeepAgent 版本：函数定义在 agents 包，跨包一律绝对导入
 from ai_video_agent.agents.creat_video_spec_deepagent import generate_video_spec
@@ -19,23 +21,30 @@ from ai_video_agent.application.project_nodes import (
     begin_project_build,
     build_video_project,
 )
-from ai_video_agent.domain.schema import VideoRequest, VideoSpec, VideoScene
+from ai_video_agent.domain.schema import DesignChoiceOption, UserChoice, VideoRequest, VideoSpec, VideoScene
 from ai_video_agent.domain.state import VideoState
-from ai_video_agent.infrastructure.run_workspace import create_run_id, prepare
+from ai_video_agent.infrastructure.run_workspace import create_run_id, prepare, resolve_run_paths
 from ai_video_agent.infrastructure.storage import (
     render_video_spec,
     save_project_state,
     save_script,
-    video_spec_path,
     writeIfChange,
 )
 
 
-def initialize_run(state: VideoState)->dict[str, object]:
+def read_thread_id(config: RunnableConfig) -> str:
+    """从节点注入的运行时配置（configurable.thread_id）读取当前线程的真实 thread_id。"""
+    thread_id = config.get("configurable", {}).get("thread_id")
+    if not thread_id:
+        raise ValueError("运行时配置里缺少 thread_id")
+    return str(thread_id)
+
+
+def initialize_run(state: VideoState, config: RunnableConfig) -> dict[str, object]:
     """由服务端生成run_id，并初始化业务逻辑"""
     run_id = create_run_id()
     initial_state:dict[str,object] = {
-        "thread_id": None,
+        "thread_id":"",
         "script": str(state["script"]).strip(),
         "script_path": None,
         "project_state_path": None,
@@ -50,6 +59,8 @@ def initialize_run(state: VideoState)->dict[str, object]:
     }
     try:
         prepare(run_id)
+        # 占位的空 thread_id 换成 LangGraph 运行时由服务端分配的真实线程 ID
+        initial_state["thread_id"] = read_thread_id(config)
         return initial_state
     except(FileExistsError, FileNotFoundError, OSError, ValueError) as error:
         return {
@@ -57,6 +68,38 @@ def initialize_run(state: VideoState)->dict[str, object]:
             "errors": [str(error)],
             "stage": "FAILED",
         }
+
+
+user_input = UserChoice(
+    question="你想选择什么风格?",
+    option=[
+        DesignChoiceOption(
+            value="default",
+            label="默认",
+            description="使用默认风格",
+        ),
+        DesignChoiceOption(
+            value="custom",
+            label="自定义",
+            description="使用自定义风格",
+        ),
+    ],
+    instruction="请选择一种设计风格.",
+)
+
+
+def mark_waiting_for_design(state: VideoState) -> dict[str, object]:
+    """在进入中断节点前，先写入可观察的等待阶段 WAITING_FOR_DESIGN。"""
+    if state["stage"] == "FAILED":
+        return {}
+    return {"stage": "WAITING_FOR_DESIGN"}
+
+
+def user_choice(state: VideoState) -> dict[str, object]:
+    """暂停 Graph：把稳定的设计选择问题通过 interrupt 交给外部客户端，等待用户回复。"""
+    if state["stage"] == "FAILED":
+        return {}
+    return interrupt(user_input)
 
 def create_initial_state(
     request: VideoRequest,
@@ -100,10 +143,6 @@ def prepare_design(state: VideoState) -> dict[str, object]:
     if state["stage"] == "FAILED":
         return {}
     return {"stage": "DESIGN_READY"}
-
-
-
-
 
 
 def save_video_spec(state: VideoState) -> dict[str, object]:
@@ -178,13 +217,19 @@ def save_video_spec(state: VideoState) -> dict[str, object]:
         # 4. 按编号顺序（第一幕、第二幕……）渲染 Markdown（模板在 storage 里与 DeepAgent 版共用）
         content = render_video_spec(spec, design_source)
 
+        # 本次运行的规格文件路径由 state 里的 run_id 推导，与 build_video_project 的路径校验一致
+        run_id = state.get("run_id")
+        if not run_id:
+            raise ValueError("缺少 run_id，无法定位本次运行目录")
+        spec_path = resolve_run_paths(str(run_id)).video_spec
+
         # writeIfChange 只在内容变化时才写盘，避免每次重跑都改文件时间戳
-        changed = writeIfChange(video_spec_path, content)
+        changed = writeIfChange(spec_path, content)
         if not changed:
-            print(f"[save_video_spec] 视频规格内容没有变化，跳过写入：{video_spec_path}")
+            print(f"[save_video_spec] 视频规格内容没有变化，跳过写入：{spec_path}")
         # 返回增量：回填规格路径和实际幕数，阶段推进到 SPEC_READY
         return {
-            "video_spec_path": str(video_spec_path),
+            "video_spec_path": str(spec_path),
             "scene_count": len(spec.scenes),
             "stage": "SPEC_READY",
         }
@@ -267,13 +312,15 @@ def fail_demo(state: VideoState) -> dict[str, object]:
 
 
 def build_demo_graph():
-    """创建本节的状态图：读取 → 落盘口播稿 → 设计 → 规格 → 准备建工程 → 搭工程 → 校验分叉 → 出片/失败 → 存快照。"""
+    """创建本节的状态图：读取 → 落盘口播稿 → 标记等待设计 → 中断等待用户选择设计风格 → 设计 → 规格 → 准备建工程 → 搭工程 → 校验分叉 → 出片/失败 → 存快照。"""
 
     builder = StateGraph(VideoState)
 
     # ——— 登记节点：每个函数都是一步处理，读 state 并返回要合并的增量 ———
     builder.add_node("initialize_run", initialize_run)              # 假节点：标记 RECEIVED
     builder.add_node("save_script", save_script)                       # 真节点：写 script.md
+    builder.add_node("mark_waiting_for_design", mark_waiting_for_design)  # 状态节点：进入中断前标记 WAITING_FOR_DESIGN
+    builder.add_node("user_choice", user_choice)                     # 中断节点：通过 interrupt 等待用户选择设计风格
     builder.add_node("prepare_design", prepare_design)                 # 假节点：标记 DESIGN_READY
     builder.add_node("generate_video_spec", generate_video_spec)           # 真节点：DeepAgent 生成并写 video-spec.md
     builder.add_node("begin_project_build", begin_project_build)       # 真节点：检查规格路径并把阶段推进到 BUILDING
@@ -286,7 +333,11 @@ def build_demo_graph():
     # ——— 普通边：固定先后顺序，像水渠一样一环扣一环 ———
     builder.add_edge(START, "initialize_run")
     builder.add_edge("initialize_run", "save_script")
-    builder.add_edge("save_script", "prepare_design")
+    # 口播稿落盘后再进入设计选择：先标记等待阶段，再到 user_choice 中断等待客户端回复
+    builder.add_edge("save_script", "mark_waiting_for_design")
+    builder.add_edge("mark_waiting_for_design", "user_choice")
+    # 用户选择完成后继续进入设计准备，后续流程与之前一致
+    builder.add_edge("user_choice", "prepare_design")
     builder.add_edge("prepare_design", "generate_video_spec")
     builder.add_edge("generate_video_spec", "begin_project_build")
     builder.add_edge("begin_project_build", "build_video_project")

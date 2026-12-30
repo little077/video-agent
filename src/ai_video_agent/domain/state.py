@@ -4,7 +4,7 @@ from typing import Literal, TypedDict
 # 工作流的阶段枚举，推进顺序：RECEIVED -> WAITING_FOR_DESIGN -> DESIGN_READY -> SPEC_READY -> BUILDING -> VALIDATING -> RENDERING -> COMPLETED
 Stage = Literal[
     "RECEIVED",            # 请求已转成状态，还没开始干活
-    "WAITING_FOR_DESIGN",  # 脚本到手，等设计产出（大概率是挂起点）
+    "WAITING_FOR_DESIGN",  # 脚本到手，等设计产出
     "DESIGN_READY",        # 设计方案已出，可以拆规格
     "SPEC_READY",          # 视频规格文件已写好，文字变成可执行清单
     "BUILDING",            # 按规格生产分镜画面/配音/字幕并拼成工程
@@ -23,7 +23,7 @@ class VideoState(TypedDict):
     script: str                             # 口播稿正文，分镜/字幕/配音的唯一文字源头
     script_path: str | None                 # 口播稿落盘路径，保存后才有值
     project_state_path: str | None          # 状态快照路径，保存后才有值
-    design_source: Literal["default", "custom"]  # 设计来源，default 走模板、custom 走自定义
+    design_source: Literal["pending","default", "custom"]  # 设计来源，pending 表示待设计，default 走模板、custom 走自定义
     video_spec_path: str | None             # 视频规格文件路径，SPEC_READY 之后才有值
     project_path: str | None                # 本次任务的工作目录，放中间产物
     output_path: str | None                 # 最终成片路径，只有 COMPLETED 非空
