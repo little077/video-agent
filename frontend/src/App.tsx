@@ -24,7 +24,7 @@ import type {
   UpdateRecord,
   WorkflowResult,
 } from "./lib/pipeline";
-import { SAMPLE_SCRIPT } from "./sampleScript";
+import { CUSTOM_DESIGN_EXAMPLE, SAMPLE_SCRIPT } from "./sampleScript";
 
 type RunPhase =
   | "idle"
@@ -207,6 +207,7 @@ function ResultPanel({
     { label: "场景数", value: String(result.sceneCount), tone: "mono" },
     { label: "口播字数", value: `${result.scriptChars} 字`, tone: "mono" },
     { label: "口播稿", value: result.scriptPath, tone: "path" },
+    { label: "设计规范", value: result.designPath, tone: "path" },
     { label: "视频规格", value: result.videoSpecPath, tone: "path" },
     { label: "视频工程", value: result.projectPath, tone: "path" },
     { label: "状态快照", value: result.projectStatePath, tone: "path" },
@@ -257,6 +258,9 @@ export default function App() {
   const [threadId, setThreadId] = useState<string | null>(null);
   const [result, setResult] = useState<WorkflowResult | null>(null);
   const [choice, setChoice] = useState<DesignChoice | null>(null);
+  const [designChoice, setDesignChoice] = useState<"default" | "custom">("default");
+  const [customDesign, setCustomDesign] = useState(CUSTOM_DESIGN_EXAMPLE);
+  const [designError, setDesignError] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
@@ -381,6 +385,9 @@ export default function App() {
     setThreadId(null);
     setResult(null);
     setChoice(null);
+    setDesignChoice("default");
+    setCustomDesign(CUSTOM_DESIGN_EXAMPLE);
+    setDesignError(null);
     setErrorMessage(null);
     setElapsed(0);
     setStartedAt(startedAtMs);
@@ -408,25 +415,46 @@ export default function App() {
   };
 
   // 中断后恢复：resume 的值会作为 user_choice 节点的写回并入状态，
-  // 所以必须传 { design_source: value } 这段增量，而不是裸字符串
-  const handleChoose = async (value: string) => {
+  // 默认设计只提交 design_source；自定义设计还要提交 design_markdown 覆盖白名单字段
+  const handleConfirmChoice = async () => {
     const thread = threadId;
     const assistantId = assistantIdRef.current;
     if (!thread || !assistantId || phase !== "waiting" || inFlightRef.current) {
       return;
     }
+    const markdown = customDesign.trim();
+    if (designChoice === "custom" && markdown.length === 0) {
+      setDesignError("自定义设计必须填写 design_markdown，只写需要覆盖的允许字段。");
+      return;
+    }
+    const payload =
+      designChoice === "default"
+        ? { design_source: "default" }
+        : { design_source: "custom", design_markdown: markdown };
+
     inFlightRef.current = true;
     const startedAtMs = startedAt ?? Date.now();
-    setChoice(null);
     setErrorMessage(null);
+    setDesignError(null);
     setPhase("running");
 
     try {
       const stream = client.runs.stream(thread, assistantId, {
-        command: { resume: { design_source: value } },
+        command: { resume: payload },
         streamMode: "updates",
       });
       const outcome = await consumeRunStream(stream, pushNodeEvents);
+      // 不合法的答案会被执行器拒绝且不写入状态，线程仍停在 user_choice 中断上：
+      // 回到 waiting 并保留已填内容，改完 Markdown 可以直接再次提交
+      if (outcome.error) {
+        const state = await client.threads.getState(thread).catch(() => null);
+        if (isRecord(state?.values) && state.values.stage === "WAITING_FOR_DESIGN") {
+          setElapsed(Math.floor((Date.now() - startedAtMs) / 1000));
+          setDesignError(outcome.error);
+          setPhase("waiting");
+          return;
+        }
+      }
       await finishRun(thread, startedAtMs, outcome);
     } catch (error) {
       setElapsed(Math.floor((Date.now() - startedAtMs) / 1000));
@@ -540,20 +568,63 @@ export default function App() {
                 <p className="choice__instruction">{choice.instruction}</p>
               )}
               <div className="choice__options">
-                {choice.options.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    className="choice__option"
-                    onClick={() => void handleChoose(option.value)}
-                  >
-                    <span className="choice__option-head">
-                      <span className="choice__option-label">{option.label}</span>
-                      <code className="choice__option-value">{option.value}</code>
-                    </span>
-                    <span className="choice__option-desc">{option.description}</span>
-                  </button>
-                ))}
+                {choice.options.map((option) => {
+                  const selected = designChoice === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      className={`choice__option${selected ? " choice__option--selected" : ""}`}
+                      aria-pressed={selected}
+                      onClick={() => {
+                        setDesignChoice(option.value === "custom" ? "custom" : "default");
+                        setDesignError(null);
+                      }}
+                    >
+                      <span className="choice__option-head">
+                        <span className="choice__option-label">{option.label}</span>
+                        <code className="choice__option-value">{option.value}</code>
+                      </span>
+                      <span className="choice__option-desc">{option.description}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {designChoice === "custom" && (
+                <div className="choice__custom">
+                  <label className="choice__custom-label" htmlFor="custom-design">
+                    自定义设计覆盖（Markdown）
+                  </label>
+                  <textarea
+                    id="custom-design"
+                    className="choice__custom-input"
+                    value={customDesign}
+                    onChange={(event) => setCustomDesign(event.target.value)}
+                    maxLength={4000}
+                    spellCheck={false}
+                  />
+                  <p className="choice__custom-hint">
+                    只写需要覆盖的白名单字段（Canvas.safe_area / Colors / Typography /
+                    Motion），其余字段继承默认设计；aspect_ratio 和 fps 不允许修改。
+                  </p>
+                </div>
+              )}
+
+              {designError && (
+                <p className="field-error" role="alert">
+                  {designError}
+                </p>
+              )}
+
+              <div className="choice__actions">
+                <button
+                  type="button"
+                  className="primary-btn choice__confirm"
+                  onClick={() => void handleConfirmChoice()}
+                >
+                  确认设计并继续
+                </button>
               </div>
             </div>
           )}

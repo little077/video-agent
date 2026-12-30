@@ -21,11 +21,13 @@ from ai_video_agent.application.project_nodes import (
     begin_project_build,
     build_video_project,
 )
+from ai_video_agent.domain.design_choice import DesignChoiceResponse, resolve_design
 from ai_video_agent.domain.schema import DesignChoiceOption, UserChoice, VideoRequest, VideoSpec, VideoScene
 from ai_video_agent.domain.state import VideoState
 from ai_video_agent.infrastructure.run_workspace import create_run_id, prepare, resolve_run_paths
 from ai_video_agent.infrastructure.storage import (
     render_video_spec,
+    save_design_artifact,
     save_project_state,
     save_script,
     writeIfChange,
@@ -48,7 +50,9 @@ def initialize_run(state: VideoState, config: RunnableConfig) -> dict[str, objec
         "script": str(state["script"]).strip(),
         "script_path": None,
         "project_state_path": None,
-        "design_source":state.get("design_source","default"),
+        "design_source": "pending",
+        "custom_design_markdown": None,
+        "design_path": None,
         "video_spec_path": None,
         "project_path": None,
         "output_path": None,
@@ -85,6 +89,7 @@ user_input = UserChoice(
         ),
     ],
     instruction="请选择一种设计风格.",
+    response_schema=DesignChoiceResponse.model_json_schema(),
 )
 
 
@@ -96,10 +101,18 @@ def mark_waiting_for_design(state: VideoState) -> dict[str, object]:
 
 
 def user_choice(state: VideoState) -> dict[str, object]:
-    """暂停 Graph：把稳定的设计选择问题通过 interrupt 交给外部客户端，等待用户回复。"""
+    """暂停 Graph：把稳定的设计选择问题通过 interrupt 交给外部客户端，等待用户回复。
+
+    response_schema 会让 LangGraph 在恢复时先按 DesignChoiceResponse 校验答案，
+    不合法直接拒绝、不写入状态，客户端可以换一个合法答案再次恢复。
+    """
     if state["stage"] == "FAILED":
         return {}
-    return interrupt(user_input)
+    choice = interrupt(user_input, response_schema=DesignChoiceResponse)
+    return {
+        "design_source": choice.design_source,
+        "custom_design_markdown": choice.design_markdown,
+    }
 
 def create_initial_state(
     request: VideoRequest,
@@ -115,6 +128,8 @@ def create_initial_state(
         "script_path": None,
         "project_state_path": None,
         "design_source": request.source,  # schema 里字段叫 source，状态里叫 design_source，名字在这一行对齐
+        "custom_design_markdown": None,
+        "design_path": None,
         # 三个路径都还没有产物，一律 None，由对应节点跑完再回填
         "video_spec_path": None,
         "project_path": None,
@@ -138,11 +153,30 @@ def receive_request(state: VideoState) -> dict[str, object]:
 
 
 def prepare_design(state: VideoState) -> dict[str, object]:
-    """假节点：暂时不读取文件，只表示设计已经准备好。"""
+    """解析默认设计并合入用户的自定义覆盖，落盘 design.md 后推进到 DESIGN_READY。"""
 
     if state["stage"] == "FAILED":
         return {}
-    return {"stage": "DESIGN_READY"}
+    if state["design_source"] == "pending":
+        return {
+            "stage": "FAILED",
+            "errors": ["尚未提交设计选择，不能继续生成 VideoSpec"],
+        }
+    try:
+        choice = DesignChoiceResponse(
+            design_source=state["design_source"],
+            design_markdown=state.get("custom_design_markdown"),
+        )
+        design_markdown = resolve_design(choice)
+        saved = save_design_artifact(design_markdown, run_id=str(state["run_id"]))
+        if saved.get("stage") == "FAILED":
+            return saved
+        return {**saved, "stage": "DESIGN_READY"}
+    except (KeyError, OSError, ValueError) as error:
+        return {
+            "stage": "FAILED",
+            "errors": [f"准备设计失败：{error}"],
+        }
 
 
 def save_video_spec(state: VideoState) -> dict[str, object]:
@@ -264,6 +298,9 @@ def validate_demo_outputs(state: VideoState) -> dict[str, object]:
 
     # 缺什么记什么，最后一次性汇总到 errors 里
     miss: list[str] = []
+    design = state.get("design_path")
+    if not design or not Path(design).is_file():
+        miss.append("design_path")
     spec = state.get("video_spec_path")
     if not spec or not Path(spec).is_file():
         miss.append("video_spec_path")
@@ -312,7 +349,7 @@ def fail_demo(state: VideoState) -> dict[str, object]:
 
 
 def build_demo_graph():
-    """创建本节的状态图：读取 → 落盘口播稿 → 标记等待设计 → 中断等待用户选择设计风格 → 设计 → 规格 → 准备建工程 → 搭工程 → 校验分叉 → 出片/失败 → 存快照。"""
+    """创建本节的状态图：读取 → 落盘口播稿 → 标记等待设计 → 保存等待快照 → 中断等待用户选择设计风格 → 合并设计 → 规格 → 准备建工程 → 搭工程 → 校验分叉 → 出片/失败 → 存快照。"""
 
     builder = StateGraph(VideoState)
 
@@ -320,12 +357,13 @@ def build_demo_graph():
     builder.add_node("initialize_run", initialize_run)              # 假节点：标记 RECEIVED
     builder.add_node("save_script", save_script)                       # 真节点：写 script.md
     builder.add_node("mark_waiting_for_design", mark_waiting_for_design)  # 状态节点：进入中断前标记 WAITING_FOR_DESIGN
+    builder.add_node("save_waiting_state", save_project_state)         # 真节点：中断前落盘等待状态快照
     builder.add_node("user_choice", user_choice)                     # 中断节点：通过 interrupt 等待用户选择设计风格
-    builder.add_node("prepare_design", prepare_design)                 # 假节点：标记 DESIGN_READY
+    builder.add_node("prepare_design", prepare_design)                 # 真节点：合并默认设计与自定义覆盖，写 design.md
     builder.add_node("generate_video_spec", generate_video_spec)           # 真节点：DeepAgent 生成并写 video-spec.md
     builder.add_node("begin_project_build", begin_project_build)       # 真节点：检查规格路径并把阶段推进到 BUILDING
     builder.add_node("build_video_project", build_video_project)       # 真节点：调工程生成 Agent 生成 HyperFrames 工程
-    builder.add_node("validate_demo_outputs", validate_demo_outputs)   # 校验：规格和工程目录是否齐全
+    builder.add_node("validate_demo_outputs", validate_demo_outputs)   # 校验：设计、规格和工程目录是否齐全
     builder.add_node("render_demo", render_demo)                       # 假节点：模拟出片
     builder.add_node("fail_demo", fail_demo)                           # 假节点：失败收尾
     builder.add_node("save_project_state", save_project_state)         # 真节点：写状态快照
@@ -333,9 +371,10 @@ def build_demo_graph():
     # ——— 普通边：固定先后顺序，像水渠一样一环扣一环 ———
     builder.add_edge(START, "initialize_run")
     builder.add_edge("initialize_run", "save_script")
-    # 口播稿落盘后再进入设计选择：先标记等待阶段，再到 user_choice 中断等待客户端回复
+    # 口播稿落盘后再进入设计选择：先标记等待阶段并存一份等待快照，再到 user_choice 中断等待客户端回复
     builder.add_edge("save_script", "mark_waiting_for_design")
-    builder.add_edge("mark_waiting_for_design", "user_choice")
+    builder.add_edge("mark_waiting_for_design", "save_waiting_state")
+    builder.add_edge("save_waiting_state", "user_choice")
     # 用户选择完成后继续进入设计准备，后续流程与之前一致
     builder.add_edge("user_choice", "prepare_design")
     builder.add_edge("prepare_design", "generate_video_spec")

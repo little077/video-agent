@@ -509,6 +509,64 @@ textarea {
   color: var(--ink-soft);
 }
 
+.choice__option--selected,
+.choice__option--selected:hover {
+  border-color: var(--signal);
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--signal) inset;
+}
+
+.choice__custom {
+  margin-top: 12px;
+}
+
+.choice__custom-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.choice__custom-input {
+  display: block;
+  width: 100%;
+  min-height: 168px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--paper-bright);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink);
+  resize: vertical;
+}
+
+.choice__custom-input:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 1px;
+}
+
+.choice__custom-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.choice__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.choice__confirm {
+  height: 42px;
+  padding: 0 22px;
+  font-size: 14px;
+}
+
 .composer-foot {
   margin: 18px 2px 0;
   font-size: 12px;

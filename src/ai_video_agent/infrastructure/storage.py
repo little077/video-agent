@@ -84,6 +84,25 @@ def save_script(state: VideoState) -> dict[str, object]:
         }
 
 
+def save_design_artifact(design_markdown: str, *, run_id: str) -> dict[str, object]:
+    """把合并后的完整设计写入本次运行目录下的 design.md。
+
+    路径由 run_id 推导（var/runs/<run_id>/design.md），内容没变化时跳过写入；
+    写文件出错时把阶段置为 FAILED 并记录固定错误文案，返回要合并回状态里的增量字段。
+    """
+    try:
+        paths = resolve_run_paths(run_id)
+        changed = writeIfChange(paths.design, design_markdown)
+        if not changed:
+            print(f"[save_design_artifact] 设计内容没有变化，跳过写入：{paths.design}")
+        return {"design_path": str(paths.design)}
+    except (OSError, ValueError) as error:
+        return {
+            "stage": "FAILED",
+            "errors": [f"保存 design.md 失败：{error}"],
+        }
+
+
 def save_project_state(state: VideoState) -> dict[str, object]:
     """把当前状态保存为本次运行目录下的 project-state.json 快照。
 

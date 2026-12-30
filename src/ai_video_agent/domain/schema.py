@@ -31,6 +31,7 @@ class UserChoice(BaseModel):
     question: str = Field(min_length=1, description="用户问题")
     option: list[DesignChoiceOption] = Field(min_length=1, description="用户可选的选项列表")
     instruction: str = Field(min_length=1, description="用户指令")
+    response_schema: dict[str, object] = Field(description="恢复中断时答案必须满足的 JSON Schema")
 
 class RequestScript(BaseModel):
 

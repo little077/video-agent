@@ -24,6 +24,8 @@ class VideoState(TypedDict):
     script_path: str | None                 # 口播稿落盘路径，保存后才有值
     project_state_path: str | None          # 状态快照路径，保存后才有值
     design_source: Literal["pending","default", "custom"]  # 设计来源，pending 表示待设计，default 走模板、custom 走自定义
+    custom_design_markdown: str | None      # 恢复中断时提交的自定义设计覆盖内容，选默认设计时为 None
+    design_path: str | None                 # 合并后的设计规范文件路径（design.md），DESIGN_READY 之后才有值
     video_spec_path: str | None             # 视频规格文件路径，SPEC_READY 之后才有值
     project_path: str | None                # 本次任务的工作目录，放中间产物
     output_path: str | None                 # 最终成片路径，只有 COMPLETED 非空

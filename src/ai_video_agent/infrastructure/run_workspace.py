@@ -21,6 +21,7 @@ class RunPaths:
     root: Path                # 本次业务运行的根目录：var/runs/<run_id>，下面所有路径都挂在它下面
     script: Path              # 口播稿落盘文件（script.md）：用户输入的文字，分镜/字幕/配音的唯一源头
     state: Path               # 工作流状态快照（project-state.json）：记录阶段、错误、产物路径，用于断点续跑
+    design: Path              # 设计规范文件（design.md）：默认设计与自定义覆盖合并后的最终设计
     video_spec: Path          # 视频规格文件（video-spec.md）：设计阶段产出的文字清单，含每幕口播、画面意图、文字元素、时长
     video_project: Path       # 视频工程目录（video-project/）：Agent 生成的 HyperFrames 工程文件都写在这里
     preview: Path             # 工程预览输出文件：video-project/output/preview.txt
@@ -49,6 +50,7 @@ def resolve_run_paths(run_id: str) -> RunPaths:
         root=root,
         script=root / "script.md",
         state=root / "project-state.json",
+        design=root / "design.md",
         video_spec=root / "video-spec.md",
         video_project=video_project,
         preview=video_project / "output" / "preview.txt",

@@ -18,3 +18,18 @@ export const SAMPLE_SCRIPT = `最后一盏灯
 老周收拾工具，把摊子上的灯关掉，又打开——他忘了，今天是他最后一天出摊。明天起，这条巷子要拆了。
 
 他坐在灯下，听自己的表走了一整夜。`;
+
+// 自定义设计示例：与仓库 data/custom-design-example.md 一致，只覆盖允许修改的白名单字段
+export const CUSTOM_DESIGN_EXAMPLE = `# Custom Design Overrides
+
+## Colors
+- background: #FFF7ED
+- primary: #EA580C
+- text: #431407
+
+## Typography
+- title: 圆体粗体，大字号，居中
+- emphasis: 使用橙色色块标记关键词
+
+## Motion
+- transition: 温和淡入与轻微缩放`;

@@ -34,6 +34,7 @@ export interface WorkflowResult {
   scriptChars: number;
   designSource: string;
   scriptPath: string | null;
+  designPath: string | null;
   videoSpecPath: string | null;
   projectPath: string | null;
   projectStatePath: string | null;
@@ -71,6 +72,7 @@ const LEADING_STEPS: NodeSpec[] = [
   { node: "initialize_run", title: "初始化运行" },
   { node: "save_script", title: "保存口播稿" },
   { node: "mark_waiting_for_design", title: "标记等待设计" },
+  { node: "save_waiting_state", title: "保存等待状态" },
   { node: "user_choice", title: "选择设计风格" },
   { node: "prepare_design", title: "准备设计" },
   { node: "generate_video_spec", title: "生成视频规格" },
@@ -98,6 +100,7 @@ const FIELD_LABELS: Record<string, string> = {
   scene_count: "场景数",
   run_id: "run_id",
   script_path: "口播稿",
+  design_path: "设计规范",
   video_spec_path: "视频规格",
   project_path: "视频工程",
   project_state_path: "状态快照",
@@ -107,8 +110,9 @@ const FIELD_LABELS: Record<string, string> = {
 
 const FIELD_ORDER = Object.keys(FIELD_LABELS);
 
-// script 是整篇口播稿、thread_id 是框架线程标识，都不适合铺在步骤行里
-const HIDDEN_FIELDS = new Set(["script", "thread_id"]);
+// script 是整篇口播稿、custom_design_markdown 是整段自定义设计、
+// thread_id 是框架线程标识，都不适合铺在步骤行里
+const HIDDEN_FIELDS = new Set(["script", "custom_design_markdown", "thread_id"]);
 
 export function isRecord(value: unknown): value is UpdateRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -341,6 +345,7 @@ export function readResult(values: Record<string, unknown>): WorkflowResult {
     scriptChars: countChars(script),
     designSource: asString(values.design_source) ?? "default",
     scriptPath: asPath(values.script_path),
+    designPath: asPath(values.design_path),
     videoSpecPath: asPath(values.video_spec_path),
     projectPath: asPath(values.project_path),
     projectStatePath: asPath(values.project_state_path),
